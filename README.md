@@ -23,6 +23,6 @@ cd frontend && npm test
 
 ## Stack und Grenzen
 
-ASP.NET Core/C#, PostgreSQL mit EF Core/Npgsql, Vue 3, Vite, TypeScript, SignalR und Swagger. Die lokale Maschine stellt derzeit .NET 8 SDK bereit; die feste .NET-10-Anforderung bleibt deshalb als Upgrade-Limit dokumentiert. PostgreSQL ist die einzige Datenbank. `AI__Provider=Mock` ist Standard; ein OpenAI-kompatibler Provider kann ausschließlich im Backend konfiguriert werden.
+ASP.NET Core/C#, PostgreSQL mit EF Core/Npgsql, Vue 3, Vite, TypeScript, SignalR und Swagger. Das Backend targetet `net10.0` und wurde mit SDK 10.0.405 verifiziert. PostgreSQL ist die einzige Datenbank. `AI__Provider=Mock` ist Standard; ein OpenAI-kompatibler Provider kann ausschließlich im Backend konfiguriert werden.
 
 Mehr Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md), [`docs/INTERVIEW-GUIDE.md`](docs/INTERVIEW-GUIDE.md) und [`PROJECT_STATUS.md`](PROJECT_STATUS.md).

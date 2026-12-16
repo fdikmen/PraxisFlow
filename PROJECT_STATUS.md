@@ -16,7 +16,7 @@
 | SignalR backend and Vue client | Implemented but not fully verified | Hub broadcasts appointment changes; client reconnects and reloads |
 | Integration Hub | Partially implemented | Simulated integrations endpoint exists; UI is placeholder |
 | Playwright E2E | Implemented and verified | 1 browser journey passed |
-| .NET 10 / C# 14 | Not implemented | Machine only has .NET SDK 8.0.428 |
+| .NET 10 / C# | Complete and verified | All backend projects target `net10.0`; SDK 10.0.405 build and tests pass |
 
 ### Erledigt
 
@@ -33,7 +33,7 @@
 - Appointment create form in the Vue template and complete integration-hub UI.
 - Persisted conversation/workflow records and full AI create/cancel/reschedule tool schemas.
 - External OpenAI-compatible provider verification with a real test endpoint.
-- Upgrade to .NET 10 when the SDK is installed on the development machine.
+- The repository still has the broader product limitations listed above; the .NET 10 upgrade itself is complete.
 
 ### Verifikation
 
@@ -42,4 +42,6 @@
 - xUnit erfolgreich: 2 Tests bestanden; Vitest erfolgreich: 1 Test bestanden; Vite-Produktionsbuild erfolgreich.
 - PostgreSQL 16.15 was started natively and verified with `pg_isready`, `psql`, EF migration, seed and API calls.
 - API build passed; xUnit 2/2 passed; Vite build passed; Vitest 1/1 passed; Playwright 1/1 passed.
+- SDK 10.0.405 restore, solution build and backend tests passed. EF Core CLI 10.0.1 discovered `20261216053613_InitialCreate`; `database update` reported the database is up to date.
+- Vulnerability audit reported no vulnerable packages for the API project.
 - Existing remote is configured; the new changes are not pushed yet.
