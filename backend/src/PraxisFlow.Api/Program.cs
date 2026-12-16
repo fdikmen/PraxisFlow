@@ -19,7 +19,7 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
 {
     var feature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
     context.Response.ContentType = "application/problem+json";
-    context.Response.StatusCode = feature?.Error switch { FluentValidation.ValidationException => StatusCodes.Status400BadRequest, KeyNotFoundException => StatusCodes.Status404NotFound, PraxisFlow.Domain.DomainException => StatusCodes.Status409Conflict, Microsoft.EntityFrameworkCore.DbUpdateException => StatusCodes.Status409Conflict, _ => StatusCodes.Status500InternalServerError };
+    context.Response.StatusCode = feature?.Error switch { UnauthorizedAccessException => StatusCodes.Status401Unauthorized, FluentValidation.ValidationException => StatusCodes.Status400BadRequest, KeyNotFoundException => StatusCodes.Status404NotFound, PraxisFlow.Domain.DomainException => StatusCodes.Status409Conflict, Microsoft.EntityFrameworkCore.DbUpdateException => StatusCodes.Status409Conflict, _ => StatusCodes.Status500InternalServerError };
     await context.Response.WriteAsJsonAsync(new { title = "Die Anfrage konnte nicht verarbeitet werden.", detail = context.Response.StatusCode == 500 ? "Ein interner Fehler ist aufgetreten." : feature?.Error.Message });
 }));
 app.UseSwagger(); app.UseSwaggerUI(); app.UseCors(); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers(); app.MapHub<UpdatesHub>("/hubs/updates"); app.Run();

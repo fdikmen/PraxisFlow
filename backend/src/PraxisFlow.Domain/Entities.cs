@@ -115,3 +115,59 @@ public sealed class AIWorkflowToolExecution
 }
 
 public sealed class DomainException(string message) : Exception(message);
+
+public sealed class Integration
+{
+    private Integration() { }
+    public Integration(string owner, string name, string providerType, string encryptedConfiguration, bool enabled)
+    { Id = Guid.NewGuid(); Owner = owner; Name = name; ProviderType = providerType; EncryptedConfiguration = encryptedConfiguration; Enabled = enabled; Status = enabled ? "NotTested" : "Disabled"; CreatedAtUtc = DateTime.UtcNow; UpdatedAtUtc = CreatedAtUtc; }
+    public Guid Id { get; private set; }
+    public string Owner { get; private set; } = "";
+    public string Name { get; private set; } = "";
+    public string ProviderType { get; private set; } = "";
+    public string EncryptedConfiguration { get; private set; } = "";
+    public bool Enabled { get; private set; }
+    public string Status { get; private set; } = "NotTested";
+    public DateTime? LastConnectionTestUtc { get; private set; }
+    public DateTime? LastSuccessfulSyncUtc { get; private set; }
+    public string? LastError { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
+    public DateTime UpdatedAtUtc { get; private set; }
+    public void Update(string name, string providerType, string encryptedConfiguration, bool enabled) { Name = name; ProviderType = providerType; EncryptedConfiguration = encryptedConfiguration; Enabled = enabled; Status = enabled ? "NotTested" : "Disabled"; LastError = null; UpdatedAtUtc = DateTime.UtcNow; }
+    public void SetEnabled(bool enabled) { Enabled = enabled; Status = enabled ? "NotTested" : "Disabled"; UpdatedAtUtc = DateTime.UtcNow; }
+    public void ConnectionSucceeded() { Status = "Connected"; LastConnectionTestUtc = DateTime.UtcNow; LastSuccessfulSyncUtc = LastConnectionTestUtc; LastError = null; UpdatedAtUtc = DateTime.UtcNow; }
+    public void ConnectionFailed(string error) { Status = "Error"; LastConnectionTestUtc = DateTime.UtcNow; LastError = error; UpdatedAtUtc = DateTime.UtcNow; }
+}
+
+public sealed class IntegrationExecution
+{
+    private IntegrationExecution() { }
+    public IntegrationExecution(Guid integrationId, string operation) { Id = Guid.NewGuid(); IntegrationId = integrationId; Operation = operation; Status = "Running"; StartedAtUtc = DateTime.UtcNow; }
+    public Guid Id { get; private set; }
+    public Guid IntegrationId { get; private set; }
+    public string Operation { get; private set; } = "";
+    public string Status { get; private set; } = "Running";
+    public string? Error { get; private set; }
+    public string? Detail { get; private set; }
+    public DateTime StartedAtUtc { get; private set; }
+    public DateTime? CompletedAtUtc { get; private set; }
+    public int? DurationMs { get; private set; }
+    public void Complete(string detail, int durationMs) { Status = "Completed"; Detail = detail; CompletedAtUtc = DateTime.UtcNow; DurationMs = durationMs; }
+    public void Fail(string error, int durationMs) { Status = "Failed"; Error = error; CompletedAtUtc = DateTime.UtcNow; DurationMs = durationMs; }
+}
+
+public sealed class IntegrationWebhookEvent
+{
+    private IntegrationWebhookEvent() { }
+    public IntegrationWebhookEvent(Guid integrationId, string eventId, string payloadHash) { Id = Guid.NewGuid(); IntegrationId = integrationId; EventId = eventId; PayloadHash = payloadHash; Status = "Processing"; ReceivedAtUtc = DateTime.UtcNow; }
+    public Guid Id { get; private set; }
+    public Guid IntegrationId { get; private set; }
+    public string EventId { get; private set; } = "";
+    public string PayloadHash { get; private set; } = "";
+    public string Status { get; private set; } = "Processing";
+    public string? Error { get; private set; }
+    public DateTime ReceivedAtUtc { get; private set; }
+    public DateTime? ProcessedAtUtc { get; private set; }
+    public void Complete() { Status = "Processed"; ProcessedAtUtc = DateTime.UtcNow; }
+    public void Fail(string error) { Status = "Failed"; Error = error; ProcessedAtUtc = DateTime.UtcNow; }
+}

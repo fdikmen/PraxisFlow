@@ -13,6 +13,9 @@ public interface IPracticeDb
     DbSet<ConversationMessage> ConversationMessages { get; }
     DbSet<AIWorkflowExecution> AIWorkflowExecutions { get; }
     DbSet<AIWorkflowToolExecution> AIWorkflowToolExecutions { get; }
+    DbSet<Integration> Integrations { get; }
+    DbSet<IntegrationExecution> IntegrationExecutions { get; }
+    DbSet<IntegrationWebhookEvent> IntegrationWebhookEvents { get; }
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
 

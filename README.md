@@ -28,6 +28,8 @@ ASP.NET Core/C#, PostgreSQL mit EF Core/Npgsql, Vue 3, Vite, TypeScript, SignalR
 
 Mehr Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md), [`docs/INTERVIEW-GUIDE.md`](docs/INTERVIEW-GUIDE.md) und [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 
+Der Integration Hub unterstützt owner-scoped Mock- und generische Webhook-Integrationen. Für lokale Nutzung muss ein 32-Byte-Schlüssel als Base64 gesetzt werden: `export INTEGRATION_ENCRYPTION_KEY="$(openssl rand -base64 32)"`. Dieser Schlüssel wird nicht in Git gespeichert; bei Rotation müssen bestehende Secrets mit dem alten Schlüssel migriert oder erneut eingegeben werden. Externe Kalender-, E-Mail- und medizinische Systeme sind nicht verbunden.
+
 ### KI-Rezeption konfigurieren
 
 Ohne Zugangsdaten läuft die KI-Rezeption mit dem deterministischen Mock-Provider. Ein OpenAI-kompatibler Provider wird ausschließlich im Backend aktiviert; der API-Schlüssel wird nie an Vue oder den Browser ausgeliefert:

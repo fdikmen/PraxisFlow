@@ -29,6 +29,30 @@ test('AI receptionist executes a backend tool and shows the workflow', async ({ 
   await expect(page.getByText('Historischer Ablauf')).toBeVisible()
 })
 
+test('manages a mock integration and protects unknown integration access', async ({ page }) => {
+  const name = `Playwright-Integration-${Date.now()}`
+  await page.goto('/')
+  await page.getByLabel('E-Mail').fill('admin@praxisflow.local')
+  await page.getByLabel('Passwort').fill('PraxisFlow-Demo-2026!')
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await page.getByRole('button', { name: 'Integrationen', exact: true }).click()
+  await page.getByLabel('Integrationsname').fill(name)
+  await page.getByRole('button', { name: 'Integration anlegen' }).click()
+  await expect(page.locator('.integration-row').filter({ hasText: name })).toBeVisible()
+  await page.locator('.integration-row').filter({ hasText: name }).click()
+  await page.getByRole('button', { name: 'Verbindung testen' }).click()
+  await expect(page.getByText('Connected', { exact: true })).toBeVisible()
+  await expect(page.getByText('ConnectionTest')).toBeVisible()
+  const row = page.locator('.integration-row').filter({ hasText: name })
+  await row.getByRole('button', { name: 'Deaktivieren' }).click()
+  await expect(row.getByRole('button', { name: 'Aktivieren' })).toBeVisible()
+  await row.getByRole('button', { name: 'Aktivieren' }).click()
+  await expect(row.getByRole('button', { name: 'Deaktivieren' })).toBeVisible()
+  const token = await page.evaluate(() => localStorage.getItem('praxisflow-token'))
+  const unauthorized = await page.request.get(`http://127.0.0.1:5080/api/integrations/${crypto.randomUUID()}`, { headers: { Authorization: `Bearer ${token}` } })
+  expect(unauthorized.status()).toBe(404)
+})
+
 test('creates an appointment, updates another dashboard, and handles conflicts', async ({ page, context }) => {
   const future = new Date(Date.now() + (500 + Math.floor(Math.random() * 10000)) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const reason = `Playwright-Termin-${Date.now()}`

@@ -32,3 +32,17 @@ authenticated user
 `ConversationService` ist für Ownership, aktive/archivierte Zustände, geordnete Nachrichten und Retry-Deduplizierung zuständig. Die LLM-Anfrage läuft außerhalb einer Datenbanktransaktion. Nach dem LLM-Ergebnis werden Assistant-Nachricht, strukturierte Tool-Aufzeichnungen, Status, Fehler und Dauer in einem kurzen Schreibvorgang gespeichert. Foreign-Key-Cascade gilt nur innerhalb der explizit gelöschten Conversation.
 
 Die Vue-Oberfläche hält keine Geschäftslogik. Sie zeigt Conversation-Sidebar, persistierte Nachrichten, Bestätigungszustände und den sanitisierten Workflow-Inspector. Conversation-Liste und Detailansicht sind ausschließlich owner-scoped über authentifizierte API-Endpunkte.
+
+## Integration Hub
+
+```text
+Vue Integration Hub
+    -> authenticated IntegrationsController
+        -> IIntegrationService (ownership, lifecycle, audit)
+            -> IIntegrationProviderResolver
+                -> MockIntegrationProvider / WebhookIntegrationProvider
+            -> ISecretProtector (AES-GCM, backend key)
+            -> PostgreSQL Integration + Execution + WebhookEvent tables
+```
+
+Provider-spezifische Logik liegt hinter `IIntegrationProvider`; Controller und Vue kennen keine Secrets. Connection Tests werden außerhalb einer offenen Datenbanktransaktion ausgeführt. Webhooks sind anonyme Eingänge, aber nur mit owner-unabhängiger Integration-ID, aktivem Webhook-Typ und gültiger HMAC-Signatur verarbeitbar. Event-IDs sind pro Integration eindeutig und verhindern doppelte Verarbeitung.

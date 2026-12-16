@@ -19,7 +19,7 @@
 | Persistent AI conversations | Complete and verified | PostgreSQL conversation ownership, ordered messages, continuation, archive and explicit delete policy |
 | Persistent workflow history | Complete and verified | Execution status, errors, duration and validated tool records persisted per conversation |
 | SignalR backend and Vue client | Complete and verified | Playwright created an appointment and a second dashboard updated without reload |
-| Integration Hub | Partially implemented | Simulated integrations endpoint exists; UI is placeholder |
+| Integration Hub | Complete and verified | Owner-scoped Mock/Webhook integrations, encrypted configuration, connection tests, lifecycle and execution history |
 | Appointment creation UI | Complete and verified | German form with patient, doctor, date, slot, duration, reason, success and 409 states |
 | Playwright E2E | Complete and verified | 3 browser journeys passed, including AI workflow, booking, dashboard update and conflict handling |
 | .NET 10 / C# | Complete and verified | All backend projects target `net10.0`; SDK 10.0.405 build and tests pass |
@@ -36,22 +36,25 @@
 - Tools `SearchAvailableAppointments`, `FindPatient`, `CreatePatient`, `CreateAppointment`, `RescheduleAppointment`, `CancelAppointment` und `GetPracticeInformation`.
 - Explizite Bestätigung für schreibende Aktionen, Backend-Autorisierung und Schutz vor doppelten Seiteneffekten.
 - Persistente Conversations und Workflow-Historie mit Ownership-Prüfung, geordneten Nachrichten, Retry-Deduplizierung, Archivierung und expliziter Löschung.
+- Funktionsfähiger Integration Hub mit Mock-Provider, signierten Webhooks, verschlüsselten Secrets, Statuswechseln und Execution-Historie.
 - Swagger, SignalR-Hub plus Vue SignalR client, simulated Integration Hub, activity model and technical documentation.
 - Deutsche Appointment-Buchungsoberfläche mit Patient, Arzt, Datum, Praxis-Slot, Dauer, Anlass, Erfolgsmeldung und Konfliktanzeige.
 
 ### Noch offen
 
 - Ein echter externer OpenAI-kompatibler Provider-Test konnte mangels gültiger Zugangsdaten nicht ausgeführt werden.
-- Eine langfristige Retention-/Purge-Automatisierung ist noch nicht umgesetzt; Löschen erfolgt derzeit explizit durch den Benutzer.
+- Externe Kalender-, E-Mail- oder medizinische Systeme sind weiterhin nicht angeschlossen; diese Version demonstriert ausschließlich Mock und generische Webhook-Integrationen.
 
 ### Verifikation
 
 - NuGet-Abhängigkeiten erfolgreich wiederhergestellt.
 - API-Build erfolgreich (`dotnet build backend/src/PraxisFlow.Api/PraxisFlow.Api.csproj`).
-- xUnit 13/13: AI-Workflow-Tests sowie PostgreSQL-Integrationstests für Ownership, Reihenfolge, Continuation, Retry-Deduplizierung und Fehlerstatus.
+- xUnit 16/16: AI-Workflow-, Conversation- und Integrationstests einschließlich Ownership, Verschlüsselung, Provider-Test, Statuswechsel und Webhook-Deduplizierung.
 - PostgreSQL 16.15 was started natively and verified with `pg_isready`, `psql`, EF migration, seed and API calls.
-- API build passed; xUnit 13/13 passed; Vite build passed; Vitest 3/3 passed; Playwright 3/3 passed.
+- API build passed; xUnit 16/16 passed; Vite build passed; Vitest 3/3 passed; Playwright 4/4 passed.
 - Appointment E2E covered login, patient/doctor/date/time selection, successful booking, second-dashboard SignalR refresh and HTTP 409 conflict handling.
 - SDK 10.0.405 restore, solution build and backend tests passed. EF Core CLI 10.0.1 discovered `20261216084718_AddPersistentAIConversations`; `database update` applied it successfully and a subsequent startup reported the database is up to date.
 - Vulnerability audit reported no vulnerable packages for the API project.
 - Playwright persistence journey covered create, mock tool execution, page reload, conversation reopen and historical workflow display.
+- Playwright Integration Hub covered login, mock creation, connection test, disable/enable, execution history and rejected unknown integration access.
+- EF Core CLI 10.0.1 discovered and applied `20261216091841_AddIntegrationHub`; startup confirmed the database is up to date.

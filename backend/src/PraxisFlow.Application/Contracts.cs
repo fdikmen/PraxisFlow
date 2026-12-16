@@ -35,6 +35,43 @@ public interface IPracticeService
     PracticeInformationDto GetPracticeInformation();
 }
 
+public record IntegrationDto(Guid Id, string Name, string ProviderType, bool Enabled, string Status, DateTime? LastConnectionTestUtc, DateTime? LastSuccessfulSyncUtc, string? LastError, IReadOnlyList<string> ConfigurationKeys);
+public record IntegrationExecutionDto(Guid Id, string Operation, string Status, string? Error, string? Detail, DateTime StartedAtUtc, DateTime? CompletedAtUtc, int? DurationMs);
+public record IntegrationDetailDto(IntegrationDto Integration, IReadOnlyList<IntegrationExecutionDto> Executions);
+public record CreateIntegrationCommand(string Name, string ProviderType, IReadOnlyDictionary<string, string> Configuration, bool Enabled = true);
+public record UpdateIntegrationCommand(string Name, string ProviderType, IReadOnlyDictionary<string, string> Configuration, bool Enabled);
+public record WebhookProcessingResult(string Status, string EventId);
+
+public interface ISecretProtector
+{
+    string Protect(string plaintext);
+    string Unprotect(string protectedValue);
+}
+
+public interface IIntegrationProvider
+{
+    string ProviderType { get; }
+    Task<string> TestConnectionAsync(IReadOnlyDictionary<string, string> configuration, CancellationToken ct);
+    bool VerifyWebhookSignature(IReadOnlyDictionary<string, string> configuration, string payload, string signature);
+}
+
+public interface IIntegrationProviderResolver
+{
+    IIntegrationProvider Resolve(string providerType);
+}
+
+public interface IIntegrationService
+{
+    Task<IReadOnlyList<IntegrationDto>> ListAsync(string owner, CancellationToken ct);
+    Task<IntegrationDetailDto?> GetAsync(Guid id, string owner, CancellationToken ct);
+    Task<IntegrationDto> CreateAsync(CreateIntegrationCommand command, string owner, CancellationToken ct);
+    Task<IntegrationDto> UpdateAsync(Guid id, UpdateIntegrationCommand command, string owner, CancellationToken ct);
+    Task<IntegrationDto> SetEnabledAsync(Guid id, bool enabled, string owner, CancellationToken ct);
+    Task DeleteAsync(Guid id, string owner, CancellationToken ct);
+    Task<IntegrationDetailDto> TestConnectionAsync(Guid id, string owner, CancellationToken ct);
+    Task<WebhookProcessingResult> ProcessWebhookAsync(Guid id, string eventId, string signature, string payload, CancellationToken ct);
+}
+
 public interface IConversationService
 {
     Task<ConversationSummaryDto> CreateAsync(string owner, CancellationToken ct);

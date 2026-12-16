@@ -6,3 +6,6 @@ export type ConversationMessage={sequence:number;role:string;content?:string|nul
 export type WorkflowToolExecution={sequence:number;toolCallId:string;toolName:string;argumentsJson:string;resultJson?:string|null;status:string;error?:string|null;durationMs?:number|null;createdAtUtc:string}
 export type WorkflowExecution={id:string;requestId:string;userMessage:string;assistantResponse?:string|null;status:string;error?:string|null;startedAtUtc:string;completedAtUtc?:string|null;durationMs?:number|null;toolExecutions:WorkflowToolExecution[]}
 export type ConversationDetail={conversation:ConversationSummary;messages:ConversationMessage[];workflows:WorkflowExecution[]}
+export type Integration={id:string;name:string;providerType:string;enabled:boolean;status:string;lastConnectionTestUtc?:string|null;lastSuccessfulSyncUtc?:string|null;lastError?:string|null;configurationKeys:string[]}
+export type IntegrationExecution={id:string;operation:string;status:string;error?:string|null;detail?:string|null;startedAtUtc:string;completedAtUtc?:string|null;durationMs?:number|null}
+export type IntegrationDetail={integration:Integration;executions:IntegrationExecution[]}
