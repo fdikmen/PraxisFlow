@@ -5,7 +5,7 @@ import { isAxiosError } from 'axios'
 import { api, type Appointment, type Patient } from './api'
 import { toAppointmentPayload, validateAppointmentDraft } from './appointmentForm'
 
-type WorkflowStep = { step: string; status: string; detail: string }
+type WorkflowStep = { atUtc: string; step: string; status: string; detail: string; durationMs?: number; payload?: string }
 type Dashboard = { totalPatients: number; todayAppointments: number; upcomingAppointments: number; cancelledAppointments: number }
 
 const token = ref(localStorage.getItem('praxisflow-token'))
@@ -20,6 +20,8 @@ const search = ref('')
 const aiMessage = ref('Ich möchte nächste Woche einen Termin. Welche Termine sind verfügbar?')
 const aiReply = ref('')
 const workflow = ref<WorkflowStep[]>([])
+const aiLoading = ref(false)
+const aiError = ref('')
 const loading = ref(false)
 const formLoading = ref(false)
 const formError = ref('')
@@ -89,10 +91,20 @@ async function createAppointment() {
   }
 }
 
-async function ask() {
-  const response = await api.post('/ai/chat', { message: aiMessage.value })
-  aiReply.value = response.data.reply as string
-  workflow.value = response.data.workflow as WorkflowStep[]
+const confirmationPending = computed(() => workflow.value.some(step => step.status === 'waiting'))
+
+async function ask(confirmed = false) {
+  aiLoading.value = true
+  aiError.value = ''
+  try {
+    const response = await api.post('/ai/chat', { message: aiMessage.value, confirmed })
+    aiReply.value = response.data.reply as string
+    workflow.value = response.data.workflow as WorkflowStep[]
+  } catch {
+    aiError.value = 'Die KI-Rezeption ist momentan nicht erreichbar.'
+  } finally {
+    aiLoading.value = false
+  }
 }
 
 function logout() {
@@ -117,7 +129,7 @@ onMounted(async () => {
       <section v-if="section === 'dashboard'"><div class="hero"><div><span class="eyebrow">PRAXIS AM STADTPARK · BERLIN</span><h2>Guten Morgen, Praxis-Team.</h2><p>Behalten Sie Termine und Patientenanfragen im Blick.</p></div><button @click="section = 'appointments'">Termin anlegen →</button></div><div class="metrics"><div><span>Patienten gesamt</span><strong>{{ dashboard.totalPatients }}</strong><em>Synthetische Demo-Daten</em></div><div><span>Termine heute</span><strong>{{ dashboard.todayAppointments }}</strong><em>Live aus PostgreSQL</em></div><div><span>Kommende Termine</span><strong>{{ dashboard.upcomingAppointments }}</strong><em>Geplante Termine</em></div><div><span>Abgesagt</span><strong>{{ dashboard.cancelledAppointments }}</strong><em>Aktueller Zeitraum</em></div></div><div class="grid"><div class="panel"><div class="panel-title"><h3>Nächste Termine</h3><button class="link" @click="section = 'appointments'">Alle anzeigen</button></div><div v-for="appointment in appointments.slice(0, 5)" :key="appointment.id" class="row"><div class="date">{{ new Date(appointment.startsAtUtc).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' }) }}</div><div><strong>{{ appointment.patientName }}</strong><small>{{ appointment.doctorName }} · {{ appointment.reason }}</small></div><span class="status">Geplant</span></div></div><div class="panel accent"><span class="eyebrow">ASSISTENZ</span><h3>Natürlich kommunizieren.</h3><p>Die KI-Rezeption führt geprüfte Geschäftsprozesse über sichere Backend-Tools aus.</p><button @click="section = 'ai'">Anfrage starten →</button></div></div></section>
       <section v-else-if="section === 'patients'" class="panel page"><div class="panel-title"><div><span class="eyebrow">PATIENTENVERWALTUNG</span><h2>Patienten</h2></div><input v-model="search" placeholder="Name suchen …" @input="findPatients" /></div><div class="table"><div class="thead"><span>Name</span><span>Geburtsdatum</span><span>Kontakt</span></div><div v-for="patient in patients" :key="patient.id" class="trow"><strong>{{ patient.firstName }} {{ patient.lastName }}</strong><span>{{ patient.birthDate }}</span><span>{{ patient.email }}<small>{{ patient.phone }}</small></span></div></div></section>
       <section v-else-if="section === 'appointments'" class="panel page"><span class="eyebrow">PLANUNG</span><h2>Termin anlegen</h2><p class="muted">Die finale Verfügbarkeit wird vom Backend geprüft. Konflikte werden sicher mit HTTP 409 abgewiesen.</p><form class="appointment-form" @submit.prevent="createAppointment"><label>Patient<select v-model="newPatientId" required><option value="" disabled>Patient auswählen</option><option v-for="patient in patients" :key="patient.id" :value="patient.id">{{ patient.firstName }} {{ patient.lastName }}</option></select></label><label>Arzt<select v-model="newDoctor" required><option v-for="doctor in doctors" :key="doctor">{{ doctor }}</option></select></label><label>Datum<input v-model="newDate" :min="minimumDate" required type="date" /></label><label>Uhrzeit<select v-model="newTime" required><option v-for="slot in timeSlots" :key="slot" :value="slot">{{ slot }} Uhr</option></select></label><label>Dauer<select v-model="newDuration"><option value="30">30 Minuten</option><option value="60">60 Minuten</option></select></label><label>Anlass<input v-model="newReason" required maxlength="240" /></label><button :disabled="formLoading" type="submit">{{ formLoading ? 'Wird gespeichert …' : 'Termin bestätigen' }}</button></form><div v-if="formSuccess" class="success" role="status">{{ formSuccess }}</div><div v-if="formError" class="error-box" role="alert">{{ formError }}</div><div class="panel-title table-heading"><h3>Bestehende Termine</h3></div><div class="table"><div class="thead"><span>Patient</span><span>Zeit</span><span>Arzt / Anlass</span></div><div v-for="appointment in appointments" :key="appointment.id" class="trow"><strong>{{ appointment.patientName }}</strong><span>{{ new Date(appointment.startsAtUtc).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) }}</span><span>{{ appointment.doctorName }}<small>{{ appointment.reason }}</small></span></div></div></section>
-      <section v-else-if="section === 'ai'" class="ai-grid"><div class="panel chat"><span class="eyebrow">MOCK-PROVIDER · SICHERER DEMO-MODUS</span><h2>KI-Rezeption</h2><p class="muted">Formulieren Sie Ihre Anfrage auf Deutsch. Tool-Aufrufe bleiben im Backend.</p><div class="bubble assistant">Guten Tag! Wie kann ich Ihnen helfen?</div><div v-if="aiReply" class="bubble assistant">{{ aiReply }}</div><textarea v-model="aiMessage" rows="4"></textarea><button @click="ask">Anfrage verarbeiten →</button></div><div class="panel"><span class="eyebrow">WORKFLOW</span><h3>Kontrollierte Ausführung</h3><div v-for="step in workflow" :key="`${step.step}-${step.status}`" class="step"><span class="dot">✓</span><div><strong>{{ step.step }}</strong><small>{{ step.status }} · {{ step.detail }}</small></div></div><p v-if="!workflow.length" class="muted">Die Ausführungsschritte erscheinen hier.</p></div></section>
+      <section v-else-if="section === 'ai'" class="ai-grid"><div class="panel chat"><span class="eyebrow">{{ aiLoading ? 'LLM-ANFRAGE LÄUFT' : 'MOCK-PROVIDER · SICHERER DEMO-MODUS' }}</span><h2>KI-Rezeption</h2><p class="muted">Formulieren Sie Ihre Anfrage auf Deutsch. Tool-Aufrufe bleiben im Backend.</p><div class="bubble assistant">Guten Tag! Wie kann ich Ihnen helfen?</div><div v-if="aiReply" class="bubble assistant">{{ aiReply }}</div><textarea v-model="aiMessage" rows="4" aria-label="Nachricht an die KI"></textarea><button :disabled="aiLoading" @click="ask()">{{ aiLoading ? 'Wird verarbeitet …' : 'Anfrage verarbeiten →' }}</button><div v-if="confirmationPending" class="confirmation-box"><strong>Bestätigung erforderlich</strong><p>Diese Aktion verändert Praxisdaten. Möchten Sie sie wirklich ausführen?</p><button @click="ask(true)">Aktion bestätigen</button><button class="secondary" @click="workflow = []">Ablehnen</button></div><div v-if="aiError" class="error-box" role="alert">{{ aiError }}</div></div><div class="panel"><span class="eyebrow">WORKFLOW INSPECTOR</span><h3>Kontrollierte Ausführung</h3><div v-for="(step, index) in workflow" :key="`${step.atUtc}-${step.step}-${index}`" class="step"><span class="dot">✓</span><div><strong>{{ step.step }}</strong><small>{{ step.status }} · {{ step.detail }}<template v-if="step.durationMs"> · {{ step.durationMs }} ms</template></small><small v-if="step.payload">Payload: {{ step.payload }}</small></div></div><p v-if="!workflow.length" class="muted">Die Ausführungsschritte erscheinen hier.</p></div></section>
       <section v-else class="panel page"><span class="eyebrow">STATUS</span><h2>{{ title }}</h2><p>Dieser Bereich zeigt ausschließlich echte Backend-Ereignisse. Integrationen sind im Demo-Modus simuliert.</p></section>
     </main>
   </div>

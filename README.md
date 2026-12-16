@@ -28,4 +28,19 @@ ASP.NET Core/C#, PostgreSQL mit EF Core/Npgsql, Vue 3, Vite, TypeScript, SignalR
 
 Mehr Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md), [`docs/INTERVIEW-GUIDE.md`](docs/INTERVIEW-GUIDE.md) und [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 
+### KI-Rezeption konfigurieren
+
+Ohne Zugangsdaten läuft die KI-Rezeption mit dem deterministischen Mock-Provider. Ein OpenAI-kompatibler Provider wird ausschließlich im Backend aktiviert; der API-Schlüssel wird nie an Vue oder den Browser ausgeliefert:
+
+```bash
+export AI__Provider=OpenAICompatible
+export AI__Endpoint=https://example.invalid/v1/chat/completions
+export AI__Model=your-model
+export AI__ApiKey=your-backend-only-secret
+export AI__TimeoutSeconds=30
+dotnet run --project backend/src/PraxisFlow.Api
+```
+
+Der Provider unterstützt Chat-Completions mit Function Calling, Cancellation und HTTP-Fehlerbehandlung. Die automatisierten Tests verwenden Mock-HTTP-Antworten; ein echter Provider-Test wird nur mit einem gültigen Schlüssel und einem erreichbaren Endpoint ausgeführt und ist in dieser Umgebung nicht enthalten.
+
 Die Terminbuchung erfolgt über die deutsche Terminansicht. Patient, synthetischer Arzt, Datum, Praxis-Zeitfenster, Dauer und Anlass werden an die bestehende API gesendet. Die Geschäftszeiten-, UTC-, Autorisierungs- und Konfliktregeln bleiben im Backend; ein konkurrierender Zeitraum wird als verständlicher HTTP-409-Hinweis angezeigt. Erfolgreiche Buchungen lösen das bestehende SignalR-Ereignis aus und aktualisieren verbundene Dashboards.

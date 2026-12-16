@@ -10,6 +10,19 @@ test('login and inspect German dashboard', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'KI-Rezeption', exact: true }).first()).toBeVisible();
 });
 
+test('AI receptionist executes a backend tool and shows the workflow', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('E-Mail').fill('admin@praxisflow.local')
+  await page.getByLabel('Passwort').fill('PraxisFlow-Demo-2026!')
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await expect(page.getByRole('heading', { name: 'Übersicht', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'KI-Rezeption', exact: true }).click()
+  await page.getByLabel('Nachricht an die KI').fill('Wie sind die Öffnungszeiten der Praxis?')
+  await page.getByRole('button', { name: 'Anfrage verarbeiten' }).click()
+  await expect(page.getByText('Die Tool-Ausführung wurde abgeschlossen. Bitte prüfen Sie das Ergebnis im Workflow.')).toBeVisible()
+  await expect(page.getByText('Tool execution result')).toBeVisible()
+})
+
 test('creates an appointment, updates another dashboard, and handles conflicts', async ({ page, context }) => {
   const future = new Date(Date.now() + (500 + Math.floor(Math.random() * 10000)) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const reason = `Playwright-Termin-${Date.now()}`

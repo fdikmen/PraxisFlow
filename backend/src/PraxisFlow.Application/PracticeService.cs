@@ -16,6 +16,7 @@ public sealed class PracticeService(IPracticeDb db, IValidator<CreatePatientComm
 {
     private static readonly TimeZoneInfo PracticeTimeZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Berlin");
     public async Task<IReadOnlyList<PatientDto>> SearchPatientsAsync(string? search, CancellationToken ct) => await db.Patients.AsNoTracking().Where(p => string.IsNullOrWhiteSpace(search) || (p.FirstName + " " + p.LastName).ToLower().Contains(search!.ToLower())).OrderBy(p => p.LastName).Take(100).Select(p => new PatientDto(p.Id, p.FirstName, p.LastName, p.BirthDate, p.Email, p.Phone)).ToListAsync(ct);
+    public async Task<PatientDto?> FindPatientAsync(string search, CancellationToken ct) => await db.Patients.AsNoTracking().Where(p => (p.FirstName + " " + p.LastName).ToLower().Contains(search.ToLower())).OrderBy(p => p.LastName).Select(p => new PatientDto(p.Id, p.FirstName, p.LastName, p.BirthDate, p.Email, p.Phone)).FirstOrDefaultAsync(ct);
     public async Task<PatientDto> CreatePatientAsync(CreatePatientCommand command, string actor, CancellationToken ct)
     { await patientValidator.ValidateAndThrowAsync(command, ct); var p = new Patient(command.FirstName, command.LastName, command.BirthDate, command.Email, command.Phone); db.Patients.Add(p); db.Activities.Add(new ActivityLog(actor, "PatientCreated", "synthetic patient record")); await db.SaveChangesAsync(ct); return new(p.Id, p.FirstName, p.LastName, p.BirthDate, p.Email, p.Phone); }
     public async Task<IReadOnlyList<AppointmentDto>> GetAppointmentsAsync(DateOnly? date, CancellationToken ct)
@@ -31,6 +32,7 @@ public sealed class PracticeService(IPracticeDb db, IValidator<CreatePatientComm
     public async Task<IReadOnlyList<AppointmentDto>> SearchAvailableAppointmentsAsync(DateTime fromUtc, DateTime toUtc, string? doctorName, CancellationToken ct)
     { var q = db.Appointments.AsNoTracking().Include(x => x.Patient).Where(x => x.Status == AppointmentStatus.Scheduled && x.StartsAtUtc >= fromUtc && x.EndsAtUtc <= toUtc); if (!string.IsNullOrWhiteSpace(doctorName)) q = q.Where(x => x.DoctorName == doctorName); return await q.OrderBy(x => x.StartsAtUtc).Select(ToDto()).ToListAsync(ct); }
     public async Task<IReadOnlyList<WorkflowEventDto>> GetActivityAsync(CancellationToken ct) => await db.Activities.AsNoTracking().OrderByDescending(x => x.OccurredAtUtc).Take(50).Select(x => new WorkflowEventDto(x.OccurredAtUtc, x.Operation, "completed", x.Metadata)).ToListAsync(ct);
+    public PracticeInformationDto GetPracticeInformation() => new("Praxis am Stadtpark", "Berlin", "Europe/Berlin", "Montag bis Freitag, 08:00 bis 18:00 Uhr", "Synthetische Demo-Praxis für PraxisFlow.");
     private static System.Linq.Expressions.Expression<Func<Appointment, AppointmentDto>> ToDto() => a => new(a.Id, a.PatientId, a.Patient == null ? "Unbekannt" : a.Patient.FirstName + " " + a.Patient.LastName, a.DoctorName, a.StartsAtUtc, a.EndsAtUtc, a.Reason, a.Status);
     private static AppointmentDto Map(Appointment a) => new(a.Id, a.PatientId, a.Patient == null ? "Unbekannt" : a.Patient.FirstName + " " + a.Patient.LastName, a.DoctorName, a.StartsAtUtc, a.EndsAtUtc, a.Reason, a.Status);
 }

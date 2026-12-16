@@ -1,5 +1,34 @@
 # KI-Workflow
 
-Der Mock-Provider demonstriert den kontrollierten Ablauf: Nachricht → Intent → Tool `SearchAvailableAppointments` → Backend-Validierung → PostgreSQL → Antwort. Der Provider erhält keinen DbContext und darf keine SQL-Anweisung erzeugen. Der `OpenAICompatibleProvider` sendet konfigurierbare Chat-Completions mit Function-Calling-Schemas; Endpoint, Modell und API-Key gehören ausschließlich in Backend-Konfiguration. Der externe Provider wurde mangels API-Credentials nicht live verifiziert.
+## Architektur
 
-Schreibende Operationen wie `CreateAppointment`, `CancelAppointment` und `RescheduleAppointment` müssen in der vollständigen Orchestrierung ein explizites `Confirmed` erhalten. Ein Modelltext gilt niemals als Beleg für Erfolg; nur das Ergebnis des Application-Use-Cases darf Erfolg melden. Workflow-Ereignisse werden ohne Geheimnisse und ohne unnötige Gesundheitsdaten dargestellt.
+Der Browser ruft ausschließlich `POST /api/ai/chat` auf. Der API-Controller ist authentifiziert und übergibt die Identität an `AIAssistantService`. Dieser Service kennt die freigegebenen Tool-Schemas und orchestriert den LLM-Dialog. Kein Provider erhält einen `DbContext`; jede Operation läuft über `IPracticeService` im Application Layer.
+
+## Function-Calling-Lifecycle
+
+1. Die deutsche Nutzernachricht wird zusammen mit einer sicheren Systemanweisung an den Provider gesendet.
+2. Der Provider liefert entweder eine Antwort oder strukturierte Tool Calls.
+3. Tool-Name und JSON-Argumente werden gegen ein striktes Schema mit `additionalProperties: false` geprüft.
+4. Der Application-Use-Case validiert IDs, Berechtigungen, Geschäftsregeln und PostgreSQL-Zustand.
+5. Das strukturierte Ergebnis wird als Tool-Nachricht an den Provider zurückgegeben.
+6. Der Loop läuft höchstens fünf Iterationen und endet mit einer deutschen Antwort oder einer sicheren Fehlermeldung.
+
+Freigegebene Tools sind `SearchAvailableAppointments`, `FindPatient`, `CreatePatient`, `CreateAppointment`, `RescheduleAppointment`, `CancelAppointment` und `GetPracticeInformation`. Schreibende Tools benötigen `ChatRequest.Confirmed == true`. Ein Modelltext allein ist niemals ein Erfolg; nur das Ergebnis des Application-Use-Cases zählt. Identische schreibende Tool Calls werden innerhalb eines Requests dedupliziert.
+
+## Sicherheit und Inspector
+
+Der Controller verlangt die bestehende Authentifizierung. Der Provider erhält ausschließlich Backend-Konfiguration. Der Workflow-Inspector zeigt Nachricht, LLM-Schritt, Tool, validierte Argumentnamen, Ergebnisstatus, Dauer und Fehler, aber keine API-Schlüssel und keine vollständigen sensiblen Patientendaten. Die UI fordert vor Create-, Reschedule- und Cancel-Aktionen eine ausdrückliche Bestätigung oder Ablehnung an.
+
+## Provider-Konfiguration
+
+Standardmäßig ist `AI__Provider=Mock` aktiv; damit funktionieren lokale Demos ohne Zugangsdaten. Für einen OpenAI-kompatiblen Endpoint:
+
+```bash
+AI__Provider=OpenAICompatible
+AI__Endpoint=https://provider.example/v1/chat/completions
+AI__Model=your-model
+AI__ApiKey=backend-only-secret
+AI__TimeoutSeconds=30
+```
+
+Der Adapter verwendet Bearer-Authentifizierung, Cancellation Tokens, einen konfigurierbaren Timeout und abstrahiert HTTP- sowie malformed-response-Fehler. Die Tests verwenden kontrollierte Mock-HTTP-Antworten. Ein echter Provider-Test ist nur mit gültigem Schlüssel sinnvoll und wurde in der aktuellen Umgebung nicht ausgeführt.

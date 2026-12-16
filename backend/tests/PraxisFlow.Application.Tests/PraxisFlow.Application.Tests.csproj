@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
@@ -23,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PraxisFlow.Domain\PraxisFlow.Domain.csproj" />
     <ProjectReference Include="..\..\src\PraxisFlow.Application\PraxisFlow.Application.csproj" />
+    <ProjectReference Include="..\..\src\PraxisFlow.Infrastructure\PraxisFlow.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
