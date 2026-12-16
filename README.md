@@ -1,6 +1,12 @@
 # PraxisFlow
 
+![PraxisFlow demo](artifacts/local-demo/praxisflow-demo.gif)
+
+![PraxisFlow Clean Architecture](artifacts/local-demo/screenshots/05-architecture.png)
+
 PraxisFlow ist eine synthetische Demo einer KI-gestützten digitalen Rezeption für deutsche Arztpraxen. Die Anwendung zeigt Patientenverwaltung, Terminplanung, kontrolliertes LLM-Tool-Calling, Workflow-Transparenz und Echtzeit-Updates.
+
+Die Demo-Animation zeigt den realen lokalen UI-Flow sowie die Clean-Architecture-Struktur. Die einzelnen Screenshots liegen unter [artifacts/local-demo/screenshots](artifacts/local-demo/screenshots); das SVG-Logo ist [hier](frontend/src/assets/praxisflow-logo.svg) verfügbar.
 
 > **Hinweis:** Dieses Projekt verwendet ausschließlich Demo-Daten. Es ist kein Medizinprodukt und keine Aussage über GDPR-/DSGVO- oder medizinische Zertifizierung.
 
