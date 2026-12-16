@@ -16,6 +16,8 @@
 | OpenAI-compatible provider | Implemented and verified with mocked HTTP | Timeout, cancellation, HTTP errors and malformed responses tested; no real credential available |
 | AI confirmation and safety | Complete and verified | Create/reschedule/cancel require explicit confirmation; duplicate write calls are suppressed |
 | AI workflow inspector | Complete and verified | German UI shows request, selected tool, sanitized arguments/results, duration, errors and final response |
+| Persistent AI conversations | Complete and verified | PostgreSQL conversation ownership, ordered messages, continuation, archive and explicit delete policy |
+| Persistent workflow history | Complete and verified | Execution status, errors, duration and validated tool records persisted per conversation |
 | SignalR backend and Vue client | Complete and verified | Playwright created an appointment and a second dashboard updated without reload |
 | Integration Hub | Partially implemented | Simulated integrations endpoint exists; UI is placeholder |
 | Appointment creation UI | Complete and verified | German form with patient, doctor, date, slot, duration, reason, success and 409 states |
@@ -33,23 +35,23 @@
 - OpenAI-kompatibler Backend-Provider mit konfigurierbarem Endpoint/Modell, Cancellation, Timeout und sicherer Fehlerbehandlung.
 - Tools `SearchAvailableAppointments`, `FindPatient`, `CreatePatient`, `CreateAppointment`, `RescheduleAppointment`, `CancelAppointment` und `GetPracticeInformation`.
 - Explizite Bestätigung für schreibende Aktionen, Backend-Autorisierung und Schutz vor doppelten Seiteneffekten.
+- Persistente Conversations und Workflow-Historie mit Ownership-Prüfung, geordneten Nachrichten, Retry-Deduplizierung, Archivierung und expliziter Löschung.
 - Swagger, SignalR-Hub plus Vue SignalR client, simulated Integration Hub, activity model and technical documentation.
 - Deutsche Appointment-Buchungsoberfläche mit Patient, Arzt, Datum, Praxis-Slot, Dauer, Anlass, Erfolgsmeldung und Konfliktanzeige.
 
 ### Noch offen
 
-- Persistierte, sitzungsübergreifende Konversationen und Workflow-Datensätze sind noch nicht umgesetzt; der aktuelle Loop ist request-scoped.
 - Ein echter externer OpenAI-kompatibler Provider-Test konnte mangels gültiger Zugangsdaten nicht ausgeführt werden.
-- The repository still has the broader product limitations listed above; the .NET 10 upgrade itself is complete.
+- Eine langfristige Retention-/Purge-Automatisierung ist noch nicht umgesetzt; Löschen erfolgt derzeit explizit durch den Benutzer.
 
 ### Verifikation
 
 - NuGet-Abhängigkeiten erfolgreich wiederhergestellt.
 - API-Build erfolgreich (`dotnet build backend/src/PraxisFlow.Api/PraxisFlow.Api.csproj`).
-- xUnit: bestehende und AI-Workflow-Tests einschließlich Mock-HTTP-Provider, Confirmation, Iterationslimit und Duplicate-Side-Effect-Schutz.
+- xUnit 13/13: AI-Workflow-Tests sowie PostgreSQL-Integrationstests für Ownership, Reihenfolge, Continuation, Retry-Deduplizierung und Fehlerstatus.
 - PostgreSQL 16.15 was started natively and verified with `pg_isready`, `psql`, EF migration, seed and API calls.
-- API build passed; xUnit 10/10 passed; Vite build passed; Vitest 3/3 passed; Playwright 3/3 passed.
+- API build passed; xUnit 13/13 passed; Vite build passed; Vitest 3/3 passed; Playwright 3/3 passed.
 - Appointment E2E covered login, patient/doctor/date/time selection, successful booking, second-dashboard SignalR refresh and HTTP 409 conflict handling.
-- SDK 10.0.405 restore, solution build and backend tests passed. EF Core CLI 10.0.1 discovered `20261216053613_InitialCreate`; `database update` reported the database is up to date.
+- SDK 10.0.405 restore, solution build and backend tests passed. EF Core CLI 10.0.1 discovered `20261216084718_AddPersistentAIConversations`; `database update` applied it successfully and a subsequent startup reported the database is up to date.
 - Vulnerability audit reported no vulnerable packages for the API project.
-- Existing remote is configured; this workflow change is ready for the requested commit and push.
+- Playwright persistence journey covered create, mock tool execution, page reload, conversation reopen and historical workflow display.

@@ -2,7 +2,7 @@
 
 ## Architektur
 
-Der Browser ruft ausschließlich `POST /api/ai/chat` auf. Der API-Controller ist authentifiziert und übergibt die Identität an `AIAssistantService`. Dieser Service kennt die freigegebenen Tool-Schemas und orchestriert den LLM-Dialog. Kein Provider erhält einen `DbContext`; jede Operation läuft über `IPracticeService` im Application Layer.
+Der Browser ruft `POST /api/ai/chat` sowie die authentifizierten Conversation-Endpunkte auf. `ConversationService` prüft die Owner-Identität und persistiert Nachrichten und Workflow-Ausführungen über EF Core/Npgsql. `AIAssistantService` kennt die freigegebenen Tool-Schemas und orchestriert den LLM-Dialog. Kein Provider erhält einen `DbContext`; jede Operation läuft über `IPracticeService` im Application Layer.
 
 ## Function-Calling-Lifecycle
 
@@ -18,6 +18,12 @@ Freigegebene Tools sind `SearchAvailableAppointments`, `FindPatient`, `CreatePat
 ## Sicherheit und Inspector
 
 Der Controller verlangt die bestehende Authentifizierung. Der Provider erhält ausschließlich Backend-Konfiguration. Der Workflow-Inspector zeigt Nachricht, LLM-Schritt, Tool, validierte Argumentnamen, Ergebnisstatus, Dauer und Fehler, aber keine API-Schlüssel und keine vollständigen sensiblen Patientendaten. Die UI fordert vor Create-, Reschedule- und Cancel-Aktionen eine ausdrückliche Bestätigung oder Ablehnung an.
+
+## Persistenz und Konsistenz
+
+Eine Conversation gehört zur authentifizierten `Owner`-Identität. Nachrichten erhalten eine eindeutige Sequenz pro Conversation. Eine Anfrage besitzt eine `RequestId`; ein Retry derselben ID liefert den abgeschlossenen Workflow zurück und erzeugt keine zweite Ausführung. User-Nachricht und Workflow-Record werden vor dem externen LLM-Aufruf gespeichert; die Assistant-Nachricht, Tool-Records und der Abschlussstatus werden danach in einem separaten kurzen Datenbankvorgang geschrieben. Während des HTTP-Aufrufs zum Provider bleibt keine Datenbanktransaktion offen.
+
+Tool-Argumente und Ergebnisse werden erst nach JSON-Validierung als JSONB gespeichert. API-Schlüssel, Tokens und unnötige Patientendaten werden nicht persistiert. Archivieren setzt `ArchivedAtUtc` und entfernt die Conversation aus der aktiven Liste. Löschen ist eine explizite, dauerhafte Benutzeraktion und löscht über Foreign-Key-Cascade die abhängige Message- und Workflow-Historie. Eine automatische Retention-Löschung ist nicht aktiv.
 
 ## Provider-Konfiguration
 

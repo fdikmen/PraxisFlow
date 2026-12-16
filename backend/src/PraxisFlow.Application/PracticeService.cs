@@ -9,6 +9,10 @@ public interface IPracticeDb
     DbSet<Patient> Patients { get; }
     DbSet<Appointment> Appointments { get; }
     DbSet<ActivityLog> Activities { get; }
+    DbSet<Conversation> Conversations { get; }
+    DbSet<ConversationMessage> ConversationMessages { get; }
+    DbSet<AIWorkflowExecution> AIWorkflowExecutions { get; }
+    DbSet<AIWorkflowToolExecution> AIWorkflowToolExecutions { get; }
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
 

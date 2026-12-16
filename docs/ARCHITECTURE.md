@@ -17,4 +17,18 @@ Vue AI view
 
 Der LLM-Provider darf weder PostgreSQL noch EF Core direkt aufrufen. `AIAssistantService` validiert Tool-Namen und Argumente, erzwingt die Bestätigung für schreibende Aktionen und gibt nur strukturierte Use-Case-Ergebnisse an den Provider zurück. Der API-Key wird ausschließlich aus Backend-Konfiguration gelesen. Der Mock-Provider ist für lokale Demos verfügbar; der OpenAI-kompatible Provider unterstützt Tool Calls, Cancellation, Timeout und sichere Fehlerbehandlung.
 
-Die Vue-Oberfläche hält keine Geschäftslogik. Sie zeigt die Antwort, Bestätigungszustände und den sanitisierten Workflow-Inspector. Die Gesprächsorchestrierung ist aktuell request-scoped; eine persistierte Konversationshistorie ist ein bewusst offener nächster Schritt.
+## Persistente Conversations
+
+```text
+authenticated user
+    -> ConversationsController (owner-scoped)
+        -> IConversationService
+            -> Conversation
+            -> ConversationMessage (unique sequence)
+            -> AIWorkflowExecution
+                -> AIWorkflowToolExecution (validated JSONB)
+```
+
+`ConversationService` ist für Ownership, aktive/archivierte Zustände, geordnete Nachrichten und Retry-Deduplizierung zuständig. Die LLM-Anfrage läuft außerhalb einer Datenbanktransaktion. Nach dem LLM-Ergebnis werden Assistant-Nachricht, strukturierte Tool-Aufzeichnungen, Status, Fehler und Dauer in einem kurzen Schreibvorgang gespeichert. Foreign-Key-Cascade gilt nur innerhalb der explizit gelöschten Conversation.
+
+Die Vue-Oberfläche hält keine Geschäftslogik. Sie zeigt Conversation-Sidebar, persistierte Nachrichten, Bestätigungszustände und den sanitisierten Workflow-Inspector. Conversation-Liste und Detailansicht sind ausschließlich owner-scoped über authentifizierte API-Endpunkte.

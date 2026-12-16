@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { HubConnectionBuilder } from '@microsoft/signalr'
 import { isAxiosError } from 'axios'
-import { api, type Appointment, type Patient } from './api'
+import { api, type Appointment, type ConversationDetail, type ConversationMessage, type ConversationSummary, type Patient } from './api'
 import { toAppointmentPayload, validateAppointmentDraft } from './appointmentForm'
 
 type WorkflowStep = { atUtc: string; step: string; status: string; detail: string; durationMs?: number; payload?: string }
@@ -22,6 +22,11 @@ const aiReply = ref('')
 const workflow = ref<WorkflowStep[]>([])
 const aiLoading = ref(false)
 const aiError = ref('')
+const conversations = ref<ConversationSummary[]>([])
+const selectedConversationId = ref<string | null>(null)
+const conversationMessages = ref<ConversationMessage[]>([])
+const conversationWorkflows = ref<ConversationDetail['workflows']>([])
+const conversationLoading = ref(false)
 const loading = ref(false)
 const formLoading = ref(false)
 const formError = ref('')
@@ -58,9 +63,46 @@ async function load() {
     dashboard.value = dashboardResponse.data as Dashboard
     patients.value = patientsResponse.data as Patient[]
     appointments.value = appointmentsResponse.data as Appointment[]
+    await loadConversations()
   } finally {
     loading.value = false
   }
+}
+
+async function loadConversations() {
+  conversations.value = (await api.get('/conversations')).data as ConversationSummary[]
+}
+
+async function openConversation(id: string) {
+  conversationLoading.value = true
+  try {
+    const detail = (await api.get(`/conversations/${id}`)).data as ConversationDetail
+    selectedConversationId.value = id
+    conversationMessages.value = detail.messages
+    conversationWorkflows.value = detail.workflows
+    aiReply.value = detail.messages.filter(message => message.role === 'assistant').at(-1)?.content ?? ''
+    const latest = detail.workflows[0]
+    workflow.value = latest ? [{ atUtc: latest.startedAtUtc, step: 'Persisted workflow', status: latest.status, detail: latest.error ?? 'Historischer Ablauf', durationMs: latest.durationMs ?? 0 }] : []
+  } finally { conversationLoading.value = false }
+}
+
+async function newConversation() {
+  const summary = (await api.post('/conversations')).data as ConversationSummary
+  conversations.value = [summary, ...conversations.value]
+  selectedConversationId.value = summary.id
+  conversationMessages.value = []
+  conversationWorkflows.value = []
+  aiReply.value = ''
+  workflow.value = []
+}
+
+async function archiveConversation() {
+  if (!selectedConversationId.value) return
+  await api.post(`/conversations/${selectedConversationId.value}/archive`)
+  conversations.value = conversations.value.filter(item => item.id !== selectedConversationId.value)
+  selectedConversationId.value = null
+  conversationMessages.value = []
+  conversationWorkflows.value = []
 }
 
 async function findPatients() {
@@ -97,9 +139,12 @@ async function ask(confirmed = false) {
   aiLoading.value = true
   aiError.value = ''
   try {
-    const response = await api.post('/ai/chat', { message: aiMessage.value, confirmed })
+    const response = await api.post('/ai/chat', { message: aiMessage.value, confirmed, conversationId: selectedConversationId.value, requestId: crypto.randomUUID() })
     aiReply.value = response.data.reply as string
     workflow.value = response.data.workflow as WorkflowStep[]
+    selectedConversationId.value = response.data.conversationId as string
+    await loadConversations()
+    await openConversation(selectedConversationId.value)
   } catch {
     aiError.value = 'Die KI-Rezeption ist momentan nicht erreichbar.'
   } finally {
@@ -129,7 +174,7 @@ onMounted(async () => {
       <section v-if="section === 'dashboard'"><div class="hero"><div><span class="eyebrow">PRAXIS AM STADTPARK · BERLIN</span><h2>Guten Morgen, Praxis-Team.</h2><p>Behalten Sie Termine und Patientenanfragen im Blick.</p></div><button @click="section = 'appointments'">Termin anlegen →</button></div><div class="metrics"><div><span>Patienten gesamt</span><strong>{{ dashboard.totalPatients }}</strong><em>Synthetische Demo-Daten</em></div><div><span>Termine heute</span><strong>{{ dashboard.todayAppointments }}</strong><em>Live aus PostgreSQL</em></div><div><span>Kommende Termine</span><strong>{{ dashboard.upcomingAppointments }}</strong><em>Geplante Termine</em></div><div><span>Abgesagt</span><strong>{{ dashboard.cancelledAppointments }}</strong><em>Aktueller Zeitraum</em></div></div><div class="grid"><div class="panel"><div class="panel-title"><h3>Nächste Termine</h3><button class="link" @click="section = 'appointments'">Alle anzeigen</button></div><div v-for="appointment in appointments.slice(0, 5)" :key="appointment.id" class="row"><div class="date">{{ new Date(appointment.startsAtUtc).toLocaleDateString('de-DE', { day: '2-digit', month: 'short' }) }}</div><div><strong>{{ appointment.patientName }}</strong><small>{{ appointment.doctorName }} · {{ appointment.reason }}</small></div><span class="status">Geplant</span></div></div><div class="panel accent"><span class="eyebrow">ASSISTENZ</span><h3>Natürlich kommunizieren.</h3><p>Die KI-Rezeption führt geprüfte Geschäftsprozesse über sichere Backend-Tools aus.</p><button @click="section = 'ai'">Anfrage starten →</button></div></div></section>
       <section v-else-if="section === 'patients'" class="panel page"><div class="panel-title"><div><span class="eyebrow">PATIENTENVERWALTUNG</span><h2>Patienten</h2></div><input v-model="search" placeholder="Name suchen …" @input="findPatients" /></div><div class="table"><div class="thead"><span>Name</span><span>Geburtsdatum</span><span>Kontakt</span></div><div v-for="patient in patients" :key="patient.id" class="trow"><strong>{{ patient.firstName }} {{ patient.lastName }}</strong><span>{{ patient.birthDate }}</span><span>{{ patient.email }}<small>{{ patient.phone }}</small></span></div></div></section>
       <section v-else-if="section === 'appointments'" class="panel page"><span class="eyebrow">PLANUNG</span><h2>Termin anlegen</h2><p class="muted">Die finale Verfügbarkeit wird vom Backend geprüft. Konflikte werden sicher mit HTTP 409 abgewiesen.</p><form class="appointment-form" @submit.prevent="createAppointment"><label>Patient<select v-model="newPatientId" required><option value="" disabled>Patient auswählen</option><option v-for="patient in patients" :key="patient.id" :value="patient.id">{{ patient.firstName }} {{ patient.lastName }}</option></select></label><label>Arzt<select v-model="newDoctor" required><option v-for="doctor in doctors" :key="doctor">{{ doctor }}</option></select></label><label>Datum<input v-model="newDate" :min="minimumDate" required type="date" /></label><label>Uhrzeit<select v-model="newTime" required><option v-for="slot in timeSlots" :key="slot" :value="slot">{{ slot }} Uhr</option></select></label><label>Dauer<select v-model="newDuration"><option value="30">30 Minuten</option><option value="60">60 Minuten</option></select></label><label>Anlass<input v-model="newReason" required maxlength="240" /></label><button :disabled="formLoading" type="submit">{{ formLoading ? 'Wird gespeichert …' : 'Termin bestätigen' }}</button></form><div v-if="formSuccess" class="success" role="status">{{ formSuccess }}</div><div v-if="formError" class="error-box" role="alert">{{ formError }}</div><div class="panel-title table-heading"><h3>Bestehende Termine</h3></div><div class="table"><div class="thead"><span>Patient</span><span>Zeit</span><span>Arzt / Anlass</span></div><div v-for="appointment in appointments" :key="appointment.id" class="trow"><strong>{{ appointment.patientName }}</strong><span>{{ new Date(appointment.startsAtUtc).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) }}</span><span>{{ appointment.doctorName }}<small>{{ appointment.reason }}</small></span></div></div></section>
-      <section v-else-if="section === 'ai'" class="ai-grid"><div class="panel chat"><span class="eyebrow">{{ aiLoading ? 'LLM-ANFRAGE LÄUFT' : 'MOCK-PROVIDER · SICHERER DEMO-MODUS' }}</span><h2>KI-Rezeption</h2><p class="muted">Formulieren Sie Ihre Anfrage auf Deutsch. Tool-Aufrufe bleiben im Backend.</p><div class="bubble assistant">Guten Tag! Wie kann ich Ihnen helfen?</div><div v-if="aiReply" class="bubble assistant">{{ aiReply }}</div><textarea v-model="aiMessage" rows="4" aria-label="Nachricht an die KI"></textarea><button :disabled="aiLoading" @click="ask()">{{ aiLoading ? 'Wird verarbeitet …' : 'Anfrage verarbeiten →' }}</button><div v-if="confirmationPending" class="confirmation-box"><strong>Bestätigung erforderlich</strong><p>Diese Aktion verändert Praxisdaten. Möchten Sie sie wirklich ausführen?</p><button @click="ask(true)">Aktion bestätigen</button><button class="secondary" @click="workflow = []">Ablehnen</button></div><div v-if="aiError" class="error-box" role="alert">{{ aiError }}</div></div><div class="panel"><span class="eyebrow">WORKFLOW INSPECTOR</span><h3>Kontrollierte Ausführung</h3><div v-for="(step, index) in workflow" :key="`${step.atUtc}-${step.step}-${index}`" class="step"><span class="dot">✓</span><div><strong>{{ step.step }}</strong><small>{{ step.status }} · {{ step.detail }}<template v-if="step.durationMs"> · {{ step.durationMs }} ms</template></small><small v-if="step.payload">Payload: {{ step.payload }}</small></div></div><p v-if="!workflow.length" class="muted">Die Ausführungsschritte erscheinen hier.</p></div></section>
+      <section v-else-if="section === 'ai'" class="ai-grid"><div class="panel conversation-sidebar"><div class="panel-title"><h3>Unterhaltungen</h3><button class="link" @click="newConversation">+ Neu</button></div><button v-for="conversation in conversations" :key="conversation.id" class="conversation-item" :class="{ active: selectedConversationId === conversation.id }" @click="openConversation(conversation.id)">{{ conversation.preview }}<small>{{ new Date(conversation.updatedAtUtc).toLocaleString('de-DE') }}</small></button><p v-if="!conversations.length" class="muted">Noch keine Unterhaltungen.</p></div><div class="panel chat"><span class="eyebrow">{{ aiLoading ? 'LLM-ANFRAGE LÄUFT' : 'PERSISTENTE KI-REZEPTION' }}</span><div class="panel-title"><div><h2>KI-Rezeption</h2><p v-if="selectedConversationId" class="muted">Unterhaltung gespeichert</p></div><button v-if="selectedConversationId" class="secondary" @click="archiveConversation">Archivieren</button></div><div v-if="conversationLoading" class="notice">Unterhaltung wird geladen …</div><div v-for="message in conversationMessages" :key="message.sequence" class="bubble" :class="message.role === 'user' ? 'user' : 'assistant'">{{ message.content }}</div><textarea v-model="aiMessage" rows="4" aria-label="Nachricht an die KI"></textarea><button :disabled="aiLoading" @click="ask()">{{ aiLoading ? 'Wird verarbeitet …' : 'Anfrage verarbeiten →' }}</button><div v-if="confirmationPending" class="confirmation-box"><strong>Bestätigung erforderlich</strong><p>Diese Aktion verändert Praxisdaten. Möchten Sie sie wirklich ausführen?</p><button @click="ask(true)">Aktion bestätigen</button><button class="secondary" @click="workflow = []">Ablehnen</button></div><div v-if="aiError" class="error-box" role="alert">{{ aiError }}</div></div><div class="panel"><span class="eyebrow">WORKFLOW INSPECTOR</span><h3>Kontrollierte Ausführung</h3><div v-for="(step, index) in workflow" :key="`${step.atUtc}-${step.step}-${index}`" class="step"><span class="dot">✓</span><div><strong>{{ step.step }}</strong><small>{{ step.status }} · {{ step.detail }}<template v-if="step.durationMs"> · {{ step.durationMs }} ms</template></small><small v-if="step.payload">Payload: {{ step.payload }}</small></div></div><p v-if="!workflow.length" class="muted">Die Ausführungsschritte erscheinen hier.</p><div v-for="execution in conversationWorkflows" :key="execution.id" class="history-workflow"><strong>{{ execution.status }}</strong><small>{{ new Date(execution.startedAtUtc).toLocaleString('de-DE') }} · {{ execution.durationMs ?? 0 }} ms</small><small v-for="tool in execution.toolExecutions" :key="tool.toolCallId">{{ tool.toolName }} · {{ tool.status }}</small></div></div></section>
       <section v-else class="panel page"><span class="eyebrow">STATUS</span><h2>{{ title }}</h2><p>Dieser Bereich zeigt ausschließlich echte Backend-Ereignisse. Integrationen sind im Demo-Modus simuliert.</p></section>
     </main>
   </div>

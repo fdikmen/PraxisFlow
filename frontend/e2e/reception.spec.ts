@@ -20,7 +20,13 @@ test('AI receptionist executes a backend tool and shows the workflow', async ({ 
   await page.getByLabel('Nachricht an die KI').fill('Wie sind die Öffnungszeiten der Praxis?')
   await page.getByRole('button', { name: 'Anfrage verarbeiten' }).click()
   await expect(page.getByText('Die Tool-Ausführung wurde abgeschlossen. Bitte prüfen Sie das Ergebnis im Workflow.')).toBeVisible()
-  await expect(page.getByText('Tool execution result')).toBeVisible()
+  await expect(page.getByText('Historischer Ablauf')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'KI-Rezeption', exact: true }).click()
+  await expect(page.locator('.conversation-item').first()).toBeVisible()
+  await page.locator('.conversation-item').first().click()
+  await expect(page.locator('.bubble.user').filter({ hasText: 'Wie sind die Öffnungszeiten der Praxis?' })).toBeVisible()
+  await expect(page.getByText('Historischer Ablauf')).toBeVisible()
 })
 
 test('creates an appointment, updates another dashboard, and handles conflicts', async ({ page, context }) => {

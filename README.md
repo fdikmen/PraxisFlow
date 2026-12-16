@@ -41,6 +41,8 @@ export AI__TimeoutSeconds=30
 dotnet run --project backend/src/PraxisFlow.Api
 ```
 
-Der Provider unterstützt Chat-Completions mit Function Calling, Cancellation und HTTP-Fehlerbehandlung. Die automatisierten Tests verwenden Mock-HTTP-Antworten; ein echter Provider-Test wird nur mit einem gültigen Schlüssel und einem erreichbaren Endpoint ausgeführt und ist in dieser Umgebung nicht enthalten.
+Der Provider unterstützt Chat-Completions mit Function Calling, Cancellation und HTTP-Fehlerbehandlung. Unter `KI-Rezeption` werden Conversations und Workflow-Ausführungen in PostgreSQL gespeichert und nach einem Reload wieder geladen. Die automatisierten Tests verwenden Mock-HTTP-Antworten; ein echter Provider-Test wird nur mit einem gültigen Schlüssel und einem erreichbaren Endpoint ausgeführt und ist in dieser Umgebung nicht enthalten.
+
+Conversation-Endpunkte sind authentifiziert: `POST/GET /api/conversations`, `GET /api/conversations/{id}`, `POST /api/conversations/{id}/archive` und `DELETE /api/conversations/{id}`. Jeder Datensatz ist an die authentifizierte Identität gebunden. Archivieren blendet eine Conversation aus der aktiven Liste aus; Löschen ist eine explizite, dauerhafte Löschung der Conversation samt abhängiger Historie.
 
 Die Terminbuchung erfolgt über die deutsche Terminansicht. Patient, synthetischer Arzt, Datum, Praxis-Zeitfenster, Dauer und Anlass werden an die bestehende API gesendet. Die Geschäftszeiten-, UTC-, Autorisierungs- und Konfliktregeln bleiben im Backend; ein konkurrierender Zeitraum wird als verständlicher HTTP-409-Hinweis angezeigt. Erfolgreiche Buchungen lösen das bestehende SignalR-Ereignis aus und aktualisieren verbundene Dashboards.

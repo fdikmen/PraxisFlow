@@ -47,4 +47,71 @@ public sealed class ActivityLog
     public DateTime OccurredAtUtc { get; private set; }
 }
 
+public sealed class Conversation
+{
+    private Conversation() { }
+    public Conversation(string owner) { Id = Guid.NewGuid(); Owner = owner; CreatedAtUtc = DateTime.UtcNow; UpdatedAtUtc = CreatedAtUtc; }
+    public Guid Id { get; private set; }
+    public string Owner { get; private set; } = "";
+    public DateTime CreatedAtUtc { get; private set; }
+    public DateTime UpdatedAtUtc { get; private set; }
+    public DateTime? ArchivedAtUtc { get; private set; }
+    public void Touch() => UpdatedAtUtc = DateTime.UtcNow;
+    public void Archive() { ArchivedAtUtc ??= DateTime.UtcNow; UpdatedAtUtc = DateTime.UtcNow; }
+}
+
+public sealed class ConversationMessage
+{
+    private ConversationMessage() { }
+    public ConversationMessage(Guid conversationId, int sequence, string role, string? content)
+    { Id = Guid.NewGuid(); ConversationId = conversationId; Sequence = sequence; Role = role; Content = content; CreatedAtUtc = DateTime.UtcNow; }
+    public Guid Id { get; private set; }
+    public Guid ConversationId { get; private set; }
+    public int Sequence { get; private set; }
+    public string Role { get; private set; } = "";
+    public string? Content { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
+}
+
+public sealed class AIWorkflowExecution
+{
+    private AIWorkflowExecution() { }
+    public AIWorkflowExecution(Guid conversationId, Guid userMessageId, string requestId, string userMessage)
+    { Id = Guid.NewGuid(); ConversationId = conversationId; UserMessageId = userMessageId; RequestId = requestId; UserMessage = userMessage; Status = "Running"; StartedAtUtc = DateTime.UtcNow; }
+    public Guid Id { get; private set; }
+    public Guid ConversationId { get; private set; }
+    public Guid UserMessageId { get; private set; }
+    public string RequestId { get; private set; } = "";
+    public string UserMessage { get; private set; } = "";
+    public string? AssistantResponse { get; private set; }
+    public string Status { get; private set; } = "Running";
+    public string? Error { get; private set; }
+    public DateTime StartedAtUtc { get; private set; }
+    public DateTime? CompletedAtUtc { get; private set; }
+    public int? DurationMs { get; private set; }
+    public void Complete(string response, int durationMs) { AssistantResponse = response; Status = "Completed"; CompletedAtUtc = DateTime.UtcNow; DurationMs = durationMs; }
+    public void Fail(string error, int durationMs) { Error = error; Status = "Failed"; CompletedAtUtc = DateTime.UtcNow; DurationMs = durationMs; }
+}
+
+public sealed class AIWorkflowToolExecution
+{
+    private AIWorkflowToolExecution() { }
+    public AIWorkflowToolExecution(Guid workflowExecutionId, int sequence, string toolCallId, string toolName, string argumentsJson)
+    { Id = Guid.NewGuid(); WorkflowExecutionId = workflowExecutionId; Sequence = sequence; ToolCallId = toolCallId; ToolName = toolName; ArgumentsJson = argumentsJson; Status = "Selected"; CreatedAtUtc = DateTime.UtcNow; }
+    public Guid Id { get; private set; }
+    public Guid WorkflowExecutionId { get; private set; }
+    public int Sequence { get; private set; }
+    public string ToolCallId { get; private set; } = "";
+    public string ToolName { get; private set; } = "";
+    public string ArgumentsJson { get; private set; } = "{}";
+    public string? ResultJson { get; private set; }
+    public string Status { get; private set; } = "Selected";
+    public string? Error { get; private set; }
+    public int? DurationMs { get; private set; }
+    public DateTime CreatedAtUtc { get; private set; }
+    public void Complete(string resultJson, int durationMs) { ResultJson = resultJson; Status = "Completed"; DurationMs = durationMs; }
+    public void Fail(string error, int durationMs) { Error = error; Status = "Failed"; DurationMs = durationMs; }
+    public void Skip(string reason) { Error = reason; Status = "Skipped"; }
+}
+
 public sealed class DomainException(string message) : Exception(message);

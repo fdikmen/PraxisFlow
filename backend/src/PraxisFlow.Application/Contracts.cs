@@ -10,9 +10,15 @@ public record DashboardDto(int TotalPatients, int TodayAppointments, int Upcomin
 public record CreatePatientCommand(string FirstName, string LastName, DateOnly BirthDate, string Email, string Phone);
 public record CreateAppointmentCommand(Guid PatientId, string DoctorName, DateTime StartsAtUtc, DateTime EndsAtUtc, string Reason, bool Confirmed = false);
 public record RescheduleAppointmentCommand(DateTime StartsAtUtc, DateTime EndsAtUtc, bool Confirmed = false);
-public record ChatRequest(string Message, bool Confirmed = false);
 public record WorkflowEventDto(DateTime AtUtc, string Step, string Status, string? Detail, int DurationMs = 0, string? Payload = null);
-public record ChatResponse(string Reply, IReadOnlyList<WorkflowEventDto> Workflow, AppointmentDto? CreatedAppointment = null);
+public record ChatRequest(string Message, bool Confirmed = false, Guid? ConversationId = null, string? RequestId = null);
+public record ChatResponse(string Reply, IReadOnlyList<WorkflowEventDto> Workflow, AppointmentDto? CreatedAppointment = null, Guid? ConversationId = null);
+public record ConversationSummaryDto(Guid Id, DateTime CreatedAtUtc, DateTime UpdatedAtUtc, DateTime? ArchivedAtUtc, string Preview);
+public record ConversationMessageDto(int Sequence, string Role, string? Content, DateTime CreatedAtUtc);
+public record WorkflowToolExecutionDto(int Sequence, string ToolCallId, string ToolName, string ArgumentsJson, string? ResultJson, string Status, string? Error, int? DurationMs, DateTime CreatedAtUtc);
+public record WorkflowToolExecutionInput(string ToolCallId, string ToolName, string ArgumentsJson, string? ResultJson, string Status, string? Error, int DurationMs);
+public record WorkflowExecutionDto(Guid Id, string RequestId, string UserMessage, string? AssistantResponse, string Status, string? Error, DateTime StartedAtUtc, DateTime? CompletedAtUtc, int? DurationMs, IReadOnlyList<WorkflowToolExecutionDto> ToolExecutions);
+public record ConversationDetailDto(ConversationSummaryDto Conversation, IReadOnlyList<ConversationMessageDto> Messages, IReadOnlyList<WorkflowExecutionDto> Workflows);
 
 public interface IPracticeService
 {
@@ -27,6 +33,17 @@ public interface IPracticeService
     Task<DashboardDto> GetDashboardAsync(CancellationToken ct);
     Task<IReadOnlyList<WorkflowEventDto>> GetActivityAsync(CancellationToken ct);
     PracticeInformationDto GetPracticeInformation();
+}
+
+public interface IConversationService
+{
+    Task<ConversationSummaryDto> CreateAsync(string owner, CancellationToken ct);
+    Task<IReadOnlyList<ConversationSummaryDto>> ListAsync(string owner, CancellationToken ct);
+    Task<ConversationDetailDto?> GetAsync(Guid id, string owner, CancellationToken ct);
+    Task ArchiveAsync(Guid id, string owner, CancellationToken ct);
+    Task DeleteAsync(Guid id, string owner, CancellationToken ct);
+    Task<(ConversationSummaryDto Summary, Guid MessageId, AIWorkflowExecution Workflow, bool Existing)> BeginExecutionAsync(string owner, Guid? conversationId, string requestId, string userMessage, CancellationToken ct);
+    Task AppendAssistantResultAsync(Guid conversationId, Guid workflowId, string response, IReadOnlyList<WorkflowEventDto> workflow, IReadOnlyList<WorkflowToolExecutionInput> tools, string status, string? error, int durationMs, CancellationToken ct);
 }
 
 public sealed class CreatePatientValidator : AbstractValidator<CreatePatientCommand>
