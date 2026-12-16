@@ -1,0 +1,1 @@
+{"scripts":{"dev":"vite","build":"tsc -b && vite build","test":"vitest run"},"dependencies":{"@vitejs/plugin-vue":"latest","axios":"latest","pinia":"latest","typescript":"latest","vite":"latest","vitest":"latest","vue":"latest","vue-router":"latest","tailwindcss":"latest"},"devDependencies":{}}
