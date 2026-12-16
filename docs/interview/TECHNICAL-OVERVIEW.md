@@ -1,5 +1,9 @@
-# Technical overview
+# Technische Übersicht
 
-PraxisFlow is a .NET 10/Vue 3 synthetic practice reception. ASP.NET Core exposes authenticated REST and SignalR endpoints. Application services own business workflows; Domain owns entities/rules; Infrastructure implements PostgreSQL/Npgsql, AI providers, encryption and integration providers. PostgreSQL stores appointments, AI conversations/workflows, integrations and audit records.
+PraxisFlow ist eine .NET-10-API mit Vue-3-Frontend und PostgreSQL.
 
-The AI receptionist is not a free-form database agent. It uses Function Calling schemas, a bounded loop, confirmation for writes and Application use cases for execution. The Integration Hub applies the same boundary: controllers select a use case, providers implement provider behavior, and secrets never leave the backend.
+Die Application-Schicht steuert die Use Cases. Domain enthält die Regeln. Infrastructure verbindet PostgreSQL, AI-Provider und Integrations-Provider. Controller und LLM greifen nicht direkt auf EF Core zu.
+
+Die KI nutzt Function Calling, strikte Schemas und Bestätigung für Schreibaktionen. PostgreSQL schützt parallele Termine und doppelte Requests. SignalR aktualisiert verbundene Dashboards.
+
+Bekannte Grenzen: Demo-Login, keine externen Kalender-/E-Mail-/Medizinsysteme, manuelle Schlüsselrotation und kein Produktionsbetrieb.

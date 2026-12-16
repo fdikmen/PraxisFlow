@@ -1,12 +1,17 @@
-# Backend architecture
+# Backend
 
-`Program.cs` composes authentication, authorization, controllers, CORS, SignalR and Infrastructure registrations. `ServiceCollectionExtensions.AddInfrastructure` registers the PostgreSQL context, Application services, AI provider selection, integration providers and secret protector.
+Die API ist ein modularer Monolith mit vier Projekten:
 
-The principal use cases are:
+- **API:** Controller, JWT, Swagger, SignalR und Fehlerbehandlung.
+- **Application:** Use Cases, DTOs, Validierung und Provider-Schnittstellen.
+- **Domain:** Entitäten, Statuswechsel und Geschäftsregeln.
+- **Infrastructure:** EF Core, PostgreSQL, Migrationen, AI- und Integrations-Provider.
 
-- `PracticeService`: patient and appointment operations, business-hour validation in `Europe/Berlin`, conflict query and audit activity.
-- `AIAssistantService`: system prompt, tool schemas, provider loop, confirmation, iteration limit, duplicate side-effect guard and workflow persistence.
-- `ConversationService`: owner checks, ordered messages, archive/delete policy and request-id deduplication.
-- `IntegrationService`: owner-scoped lifecycle, encrypted configuration, provider resolution, connection execution and webhook event idempotency.
+Wichtige Use Cases:
 
-Exception mapping in the API converts validation errors to 400, missing resources to 404, domain conflicts to 409 and unauthorized webhook signatures to 401. SignalR broadcast is deliberately best effort after appointment persistence; a disconnected client does not turn a successful write into a failed request.
+- `PracticeService` verwaltet Patienten und Termine.
+- `AIAssistantService` steuert Function Calling und Workflow-Speicherung.
+- `ConversationService` schützt und speichert Gespräche.
+- `IntegrationService` verwaltet Integrationen und Webhooks.
+
+Controller greifen nicht direkt auf EF Core oder Provider zu. SignalR wird erst nach erfolgreicher Termin-Speicherung ausgelöst. Ein getrenntes Dashboard kann daher höchstens ein Update verpassen, aber keinen gespeicherten Termin verlieren.
