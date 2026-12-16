@@ -6,7 +6,8 @@ public static class SeedData
 {
     public static async Task InitializeAsync(PraxisDbContext db, CancellationToken ct)
     {
-        await db.Database.EnsureCreatedAsync(ct);
+        // Migrations are the single schema authority; EnsureCreated would bypass migration history.
+        await db.Database.MigrateAsync(ct);
         if (await db.Patients.AnyAsync(ct)) return;
         var anna = new Patient("Anna", "Schmidt", new DateOnly(1987, 4, 12), "anna.schmidt@example.test", "+49 30 5550101");
         var lukas = new Patient("Lukas", "Weber", new DateOnly(1979, 9, 3), "lukas.weber@example.test", "+49 30 5550102");

@@ -15,6 +15,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 builder.Services.AddAuthorization(); builder.Services.AddSignalR(); builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 var app = builder.Build();
 using (var scope = app.Services.CreateScope()) await SeedData.InitializeAsync(scope.ServiceProvider.GetRequiredService<PraxisDbContext>(), CancellationToken.None);
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    var feature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
+    context.Response.ContentType = "application/problem+json";
+    context.Response.StatusCode = feature?.Error switch { FluentValidation.ValidationException => StatusCodes.Status400BadRequest, KeyNotFoundException => StatusCodes.Status404NotFound, PraxisFlow.Domain.DomainException => StatusCodes.Status409Conflict, Microsoft.EntityFrameworkCore.DbUpdateException => StatusCodes.Status409Conflict, _ => StatusCodes.Status500InternalServerError };
+    await context.Response.WriteAsJsonAsync(new { title = "Die Anfrage konnte nicht verarbeitet werden.", detail = context.Response.StatusCode == 500 ? "Ein interner Fehler ist aufgetreten." : feature?.Error.Message });
+}));
 app.UseSwagger(); app.UseSwaggerUI(); app.UseCors(); app.UseAuthentication(); app.UseAuthorization(); app.MapControllers(); app.MapHub<UpdatesHub>("/hubs/updates"); app.Run();
 
 public partial class Program { }

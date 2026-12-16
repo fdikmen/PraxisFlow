@@ -8,6 +8,7 @@ public record AppointmentDto(Guid Id, Guid PatientId, string PatientName, string
 public record DashboardDto(int TotalPatients, int TodayAppointments, int UpcomingAppointments, int CancelledAppointments, IReadOnlyList<AppointmentDto> RecentAppointments);
 public record CreatePatientCommand(string FirstName, string LastName, DateOnly BirthDate, string Email, string Phone);
 public record CreateAppointmentCommand(Guid PatientId, string DoctorName, DateTime StartsAtUtc, DateTime EndsAtUtc, string Reason, bool Confirmed = false);
+public record RescheduleAppointmentCommand(DateTime StartsAtUtc, DateTime EndsAtUtc, bool Confirmed = false);
 public record ChatRequest(string Message, bool Confirmed = false);
 public record WorkflowEventDto(DateTime AtUtc, string Step, string Status, string? Detail);
 public record ChatResponse(string Reply, IReadOnlyList<WorkflowEventDto> Workflow, AppointmentDto? CreatedAppointment = null);
@@ -18,6 +19,9 @@ public interface IPracticeService
     Task<PatientDto> CreatePatientAsync(CreatePatientCommand command, string actor, CancellationToken ct);
     Task<IReadOnlyList<AppointmentDto>> GetAppointmentsAsync(DateOnly? date, CancellationToken ct);
     Task<AppointmentDto> CreateAppointmentAsync(CreateAppointmentCommand command, string actor, CancellationToken ct);
+    Task<AppointmentDto> RescheduleAppointmentAsync(Guid appointmentId, RescheduleAppointmentCommand command, string actor, CancellationToken ct);
+    Task CancelAppointmentAsync(Guid appointmentId, bool confirmed, string actor, CancellationToken ct);
+    Task<IReadOnlyList<AppointmentDto>> SearchAvailableAppointmentsAsync(DateTime fromUtc, DateTime toUtc, string? doctorName, CancellationToken ct);
     Task<DashboardDto> GetDashboardAsync(CancellationToken ct);
     Task<IReadOnlyList<WorkflowEventDto>> GetActivityAsync(CancellationToken ct);
 }

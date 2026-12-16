@@ -5,3 +5,5 @@ dist/
 .env
 *.user
 appsettings.Development.json
+test-results/
+*.tsbuildinfo
