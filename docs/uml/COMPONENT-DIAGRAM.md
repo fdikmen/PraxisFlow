@@ -24,3 +24,5 @@ Infra --> AI
 Infra --> Int
 @enduml
 ```
+
+![Rendered component diagram](../assets/diagrams/component.svg)

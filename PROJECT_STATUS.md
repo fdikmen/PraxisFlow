@@ -22,6 +22,7 @@ Die umfassende Architektur-, UML- und PostgreSQL-Dokumentation befindet sich im 
 | Persistent workflow history | Complete and verified | Execution status, errors, duration and validated tool records persisted per conversation |
 | SignalR backend and Vue client | Complete and verified | Playwright created an appointment and a second dashboard updated without reload |
 | Integration Hub | Complete and verified | Owner-scoped Mock/Webhook integrations, encrypted configuration, connection tests, lifecycle and execution history |
+| Security hardening | Implemented and verified | Auth/webhook rate limits, 1 MiB webhook cap, baseline security headers and concurrent webhook duplicate handling |
 | Appointment creation UI | Complete and verified | German form with patient, doctor, date, slot, duration, reason, success and 409 states |
 | Playwright E2E | Complete and verified | 3 browser journeys passed, including AI workflow, booking, dashboard update and conflict handling |
 | .NET 10 / C# | Complete and verified | All backend projects target `net10.0`; SDK 10.0.405 build and tests pass |
@@ -41,6 +42,7 @@ Die umfassende Architektur-, UML- und PostgreSQL-Dokumentation befindet sich im 
 - Funktionsfähiger Integration Hub mit Mock-Provider, signierten Webhooks, verschlüsselten Secrets, Statuswechseln und Execution-Historie.
 - Swagger, SignalR-Hub plus Vue SignalR client, simulated Integration Hub, activity model and technical documentation.
 - Deutsche Appointment-Buchungsoberfläche mit Patient, Arzt, Datum, Praxis-Slot, Dauer, Anlass, Erfolgsmeldung und Konfliktanzeige.
+- Engineering review artifacts: canonical documentation index, rendered PlantUML/Mermaid/DBML diagrams, threat model and dependency audits.
 
 ### Noch offen
 
@@ -55,8 +57,10 @@ Die umfassende Architektur-, UML- und PostgreSQL-Dokumentation befindet sich im 
 - PostgreSQL 16.15 was started natively and verified with `pg_isready`, `psql`, EF migration, seed and API calls.
 - API build passed; xUnit 16/16 passed; Vite build passed; Vitest 3/3 passed; Playwright 4/4 passed.
 - Appointment E2E covered login, patient/doctor/date/time selection, successful booking, second-dashboard SignalR refresh and HTTP 409 conflict handling.
-- SDK 10.0.405 restore, solution build and backend tests passed. EF Core CLI 10.0.1 discovered `20261216084718_AddPersistentAIConversations`; `database update` applied it successfully and a subsequent startup reported the database is up to date.
+- SDK 10.0.405 restore, solution build and backend tests passed. EF Core CLI 10.0.1 discovered all three migrations: `20261216053613_InitialCreate`, `20261216084718_AddPersistentAIConversations` and `20261216091841_AddIntegrationHub`; the live database reports all three applied and startup reports it is up to date.
 - Vulnerability audit reported no vulnerable packages for the API project.
 - Playwright persistence journey covered create, mock tool execution, page reload, conversation reopen and historical workflow display.
 - Playwright Integration Hub covered login, mock creation, connection test, disable/enable, execution history and rejected unknown integration access.
 - EF Core CLI 10.0.1 discovered and applied `20261216091841_AddIntegrationHub`; startup confirmed the database is up to date.
+- Frontend `npm install --ignore-scripts` reported 0 vulnerabilities; NuGet audit reported no vulnerable packages across all solution projects.
+- Documentation local-link validation passed for 43 Markdown files; all 9 PlantUML, 2 Mermaid and 1 DBML sources have rendered SVG artifacts under `docs/assets/diagrams/`.

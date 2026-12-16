@@ -1,6 +1,6 @@
 # PraxisFlow engineering documentation
 
-This is the canonical technical documentation index for the current repository. It describes the implementation at commit `b96df68` and deliberately distinguishes working demo components from future integrations.
+This is the canonical technical documentation index for the current repository. It deliberately distinguishes working demo components from future integrations and links to rendered diagram artifacts.
 
 ## Architecture
 

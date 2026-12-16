@@ -52,13 +52,22 @@ public sealed class IntegrationService(IPracticeDb db, ISecretProtector protecto
 
     public async Task<WebhookProcessingResult> ProcessWebhookAsync(Guid id, string eventId, string signature, string payload, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(eventId) || string.IsNullOrWhiteSpace(signature)) throw new DomainException("Webhook-Event und Signatur sind erforderlich.");
+        if (string.IsNullOrWhiteSpace(eventId) || eventId.Length > 200 || string.IsNullOrWhiteSpace(signature)) throw new DomainException("Webhook-Event und Signatur sind erforderlich.");
         var integration = await db.Integrations.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new KeyNotFoundException("Integration nicht gefunden.");
         if (!integration.Enabled || !string.Equals(integration.ProviderType, "Webhook", StringComparison.OrdinalIgnoreCase)) throw new DomainException("Webhook ist für diese Integration nicht aktiviert.");
         if (!providers.Resolve(integration.ProviderType).VerifyWebhookSignature(Configuration(integration), payload, signature)) throw new UnauthorizedAccessException("Ungültige Webhook-Signatur.");
         if (await db.IntegrationWebhookEvents.AnyAsync(x => x.IntegrationId == id && x.EventId == eventId, ct)) return new("Duplicate", eventId);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
-        var webhook = new IntegrationWebhookEvent(id, eventId, hash); db.IntegrationWebhookEvents.Add(webhook); var execution = new IntegrationExecution(id, "Webhook"); db.IntegrationExecutions.Add(execution); await db.SaveChangesAsync(ct);
+        var webhook = new IntegrationWebhookEvent(id, eventId, hash); db.IntegrationWebhookEvents.Add(webhook); var execution = new IntegrationExecution(id, "Webhook"); db.IntegrationExecutions.Add(execution);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException)
+        {
+            // Detach only the failed insert graph so this scoped unit of work can safely inspect the winner.
+            db.IntegrationWebhookEvents.Entry(webhook).State = EntityState.Detached;
+            db.IntegrationExecutions.Entry(execution).State = EntityState.Detached;
+            if (await db.IntegrationWebhookEvents.AnyAsync(x => x.IntegrationId == id && x.EventId == eventId, ct)) return new("Duplicate", eventId);
+            throw;
+        }
         webhook.Complete(); execution.Complete("Webhook verarbeitet", 0); integration.ConnectionSucceeded(); await db.SaveChangesAsync(ct); return new("Processed", eventId);
     }
 

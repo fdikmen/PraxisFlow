@@ -7,4 +7,6 @@
 | Deployment | [DEPLOYMENT-ARCHITECTURE.md](../DEPLOYMENT-ARCHITECTURE.md) |
 | Backend dependency graph | [backend-dependencies.mmd](mermaid/backend-dependencies.mmd) |
 
+Rendered assets are in [`docs/assets/diagrams`](../../assets/diagrams): component, deployment, backend dependency, database ER and all PlantUML sequence/class/use-case diagrams.
+
 PlantUML sources are indexed in [`docs/uml/diagrams`](../../uml/diagrams/README.md). Database diagrams are indexed in [`docs/database`](../../database/DATABASE-SCHEMA.md).

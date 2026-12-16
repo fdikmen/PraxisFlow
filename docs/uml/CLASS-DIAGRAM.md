@@ -22,3 +22,5 @@ Integration "1" <-- "0..*" IntegrationWebhookEvent
 ```
 
 The diagram omits private setters and scalar fields for readability. Relationships and cardinalities match EF foreign keys and delete behaviors.
+
+![Rendered domain class diagram](../assets/diagrams/domain-class.svg)

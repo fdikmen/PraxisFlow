@@ -30,6 +30,8 @@ flowchart LR
   API --> Hub[SignalR hub]
 ```
 
+Rendered source: ![System architecture](../assets/diagrams/component.svg)
+
 ## Current limitations
 
 The login is a fixed synthetic demo identity, authorization is authenticated-owner based rather than a full multi-tenant practice/role policy, and external calendar/email/medical integrations are not implemented. The OpenAI-compatible adapter is tested with mocked HTTP responses; no external provider credential is committed or required.

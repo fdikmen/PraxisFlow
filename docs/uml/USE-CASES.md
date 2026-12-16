@@ -31,3 +31,5 @@ Sender --> Webhook
 ```
 
 The role enum exists in the Domain project, but the current demo login emits only the Admin role and controllers use authenticated ownership rather than role-specific policies.
+
+![Rendered use-case diagram](../assets/diagrams/use-case.svg)

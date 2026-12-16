@@ -18,3 +18,5 @@ This inventory was checked against the live `praxisflow` database and EF mapping
 All entity IDs are PostgreSQL `uuid`. Nullable timestamps represent not-yet-tested or incomplete operations. `Appointments.Status` is the integer-backed `AppointmentStatus` enum (`Scheduled=0`, `Completed=1`, `Cancelled=2`).
 
 The full column-level representation is in [schema.dbml](schema.dbml) and [er-diagram.mmd](diagrams/er-diagram.mmd).
+
+![PostgreSQL entity relationship diagram](../assets/diagrams/database-schema.svg)

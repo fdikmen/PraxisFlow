@@ -11,4 +11,4 @@
 - [x] Security boundaries and threat model documented.
 - [x] Interview-oriented English and concise German explanation created.
 - [x] Root README links to the documentation index.
-- [ ] Rendered SVG/PNG artifacts: no PlantUML/DBML renderer was installed, so editable source files are provided without generated images.
+- [x] PlantUML, Mermaid and DBML sources rendered to SVG under `docs/assets/diagrams/` using PlantUML 1.2026.10, Mermaid CLI 11.12.0 and DBML renderer.

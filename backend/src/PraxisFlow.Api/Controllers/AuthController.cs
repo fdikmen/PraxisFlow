@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 
 namespace PraxisFlow.Api.Controllers;
-[ApiController, Route("api/auth")]
+[ApiController, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth"), Route("api/auth")]
 public sealed class AuthController(IConfiguration config) : ControllerBase
 {
     [HttpPost("login")]

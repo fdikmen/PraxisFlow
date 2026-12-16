@@ -11,3 +11,5 @@ flowchart LR
 ```
 
 The API applies EF migrations during startup through `SeedData.InitializeAsync`. Docker is not part of the current development runtime. A production deployment would need TLS termination, secret management/KMS, managed PostgreSQL, a real identity provider, observability and scaling strategy; none of those are implemented in this repository.
+
+![Deployment diagram](../assets/diagrams/deployment.svg)
