@@ -12,7 +12,7 @@ builder.Services.AddControllers(); builder.Services.AddEndpointsApiExplorer(); b
 builder.Services.AddScoped<FluentValidation.IValidator<CreatePatientCommand>, CreatePatientValidator>(); builder.Services.AddScoped<FluentValidation.IValidator<CreateAppointmentCommand>, CreateAppointmentValidator>(); builder.Services.AddInfrastructure(builder.Configuration);
 var key = Encoding.UTF8.GetBytes(builder.Configuration["Auth:SigningKey"] ?? "PraxisFlow-local-demo-signing-key-change-me-2026");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters { ValidateIssuer = false, ValidateAudience = false, ValidateIssuerSigningKey = true, IssuerSigningKey = new SymmetricSecurityKey(key), ValidateLifetime = true });
-builder.Services.AddAuthorization(); builder.Services.AddSignalR(); builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddAuthorization(); builder.Services.AddSignalR(); builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins("http://localhost:5173", "http://127.0.0.1:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 var app = builder.Build();
 using (var scope = app.Services.CreateScope()) await SeedData.InitializeAsync(scope.ServiceProvider.GetRequiredService<PraxisDbContext>(), CancellationToken.None);
 app.UseExceptionHandler(errorApp => errorApp.Run(async context =>

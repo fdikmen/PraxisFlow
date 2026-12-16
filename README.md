@@ -19,6 +19,7 @@ Die API läuft unter `http://127.0.0.1:5080`, Swagger unter `/swagger`. Demo-Log
 ```bash
 dotnet test backend/PraxisFlow.sln
 cd frontend && npm test
+npm run test:e2e
 ```
 
 ## Stack und Grenzen
@@ -26,3 +27,5 @@ cd frontend && npm test
 ASP.NET Core/C#, PostgreSQL mit EF Core/Npgsql, Vue 3, Vite, TypeScript, SignalR und Swagger. Das Backend targetet `net10.0` und wurde mit SDK 10.0.405 verifiziert. PostgreSQL ist die einzige Datenbank. `AI__Provider=Mock` ist Standard; ein OpenAI-kompatibler Provider kann ausschließlich im Backend konfiguriert werden.
 
 Mehr Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md), [`docs/INTERVIEW-GUIDE.md`](docs/INTERVIEW-GUIDE.md) und [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
+
+Die Terminbuchung erfolgt über die deutsche Terminansicht. Patient, synthetischer Arzt, Datum, Praxis-Zeitfenster, Dauer und Anlass werden an die bestehende API gesendet. Die Geschäftszeiten-, UTC-, Autorisierungs- und Konfliktregeln bleiben im Backend; ein konkurrierender Zeitraum wird als verständlicher HTTP-409-Hinweis angezeigt. Erfolgreiche Buchungen lösen das bestehende SignalR-Ereignis aus und aktualisieren verbundene Dashboards.
