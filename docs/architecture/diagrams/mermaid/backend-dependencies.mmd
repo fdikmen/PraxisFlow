@@ -1,0 +1,7 @@
+flowchart LR
+  Api[PraxisFlow.Api] --> Application[PraxisFlow.Application]
+  Api --> Infrastructure[PraxisFlow.Infrastructure]
+  Infrastructure --> Application
+  Infrastructure --> Domain[PraxisFlow.Domain]
+  Application --> Domain
+  Infrastructure --> PostgreSQL[(PostgreSQL)]

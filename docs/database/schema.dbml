@@ -1,0 +1,126 @@
+Project PraxisFlow {
+  database_type: 'PostgreSQL'
+  Note: 'Inspected PostgreSQL schema; generated from EF mappings and live catalog.'
+}
+
+Table Patients {
+  Id uuid [pk]
+  FirstName varchar(80) [not null]
+  LastName varchar(80) [not null]
+  BirthDate date [not null]
+  Email varchar(200) [not null]
+  Phone text [not null]
+  CreatedAtUtc timestamptz [not null]
+  indexes { (LastName, FirstName) }
+}
+
+Table Appointments {
+  Id uuid [pk]
+  PatientId uuid [not null, ref: > Patients.Id]
+  DoctorName varchar(120) [not null]
+  StartsAtUtc timestamptz [not null]
+  EndsAtUtc timestamptz [not null]
+  Reason varchar(240) [not null]
+  Status int [not null, note: 'AppointmentStatus enum']
+  CreatedAtUtc timestamptz [not null]
+  indexes { (DoctorName, StartsAtUtc, Status) }
+  Note: 'EX_Appointments_DoctorTime is a PostgreSQL GiST exclusion index for active [) ranges.'
+}
+
+Table Activities {
+  Id uuid [pk]
+  Actor text [not null]
+  Operation varchar(100) [not null]
+  Metadata text
+  OccurredAtUtc timestamptz [not null]
+}
+
+Table Conversations {
+  Id uuid [pk]
+  Owner varchar(200) [not null]
+  CreatedAtUtc timestamptz [not null]
+  UpdatedAtUtc timestamptz [not null]
+  ArchivedAtUtc timestamptz
+  indexes { (Owner, UpdatedAtUtc) }
+}
+
+Table ConversationMessages {
+  Id uuid [pk]
+  ConversationId uuid [not null, ref: > Conversations.Id]
+  Sequence int [not null]
+  Role varchar(30) [not null]
+  Content varchar(20000)
+  CreatedAtUtc timestamptz [not null]
+  indexes { (ConversationId, Sequence) [unique] }
+}
+
+Table AIWorkflowExecutions {
+  Id uuid [pk]
+  ConversationId uuid [not null, ref: > Conversations.Id]
+  UserMessageId uuid [not null]
+  RequestId varchar(100) [not null]
+  UserMessage varchar(20000) [not null]
+  AssistantResponse text
+  Status varchar(30) [not null]
+  Error text
+  StartedAtUtc timestamptz [not null]
+  CompletedAtUtc timestamptz
+  DurationMs int
+  indexes { (ConversationId, RequestId) [unique] }
+}
+
+Table AIWorkflowToolExecutions {
+  Id uuid [pk]
+  WorkflowExecutionId uuid [not null, ref: > AIWorkflowExecutions.Id]
+  Sequence int [not null]
+  ToolCallId varchar(100) [not null]
+  ToolName varchar(100) [not null]
+  ArgumentsJson jsonb [not null]
+  ResultJson jsonb
+  Status varchar(30) [not null]
+  Error text
+  DurationMs int
+  CreatedAtUtc timestamptz [not null]
+  indexes { (WorkflowExecutionId, Sequence) [unique] }
+}
+
+Table Integrations {
+  Id uuid [pk]
+  Owner varchar(200) [not null]
+  Name varchar(120) [not null]
+  ProviderType varchar(40) [not null]
+  EncryptedConfiguration varchar(20000) [not null]
+  Enabled boolean [not null]
+  Status varchar(30) [not null]
+  LastConnectionTestUtc timestamptz
+  LastSuccessfulSyncUtc timestamptz
+  LastError text
+  CreatedAtUtc timestamptz [not null]
+  UpdatedAtUtc timestamptz [not null]
+  indexes { (Owner, Name) [unique] }
+}
+
+Table IntegrationExecutions {
+  Id uuid [pk]
+  IntegrationId uuid [not null, ref: > Integrations.Id]
+  Operation varchar(50) [not null]
+  Status varchar(30) [not null]
+  Error text
+  Detail text
+  StartedAtUtc timestamptz [not null]
+  CompletedAtUtc timestamptz
+  DurationMs int
+  indexes { (IntegrationId, StartedAtUtc) }
+}
+
+Table IntegrationWebhookEvents {
+  Id uuid [pk]
+  IntegrationId uuid [not null, ref: > Integrations.Id]
+  EventId varchar(200) [not null]
+  PayloadHash varchar(64) [not null]
+  Status varchar(30) [not null]
+  Error text
+  ReceivedAtUtc timestamptz [not null]
+  ProcessedAtUtc timestamptz
+  indexes { (IntegrationId, EventId) [unique] }
+}

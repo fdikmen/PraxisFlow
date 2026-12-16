@@ -2,6 +2,8 @@
 
 ## Stand 2026-12-16
 
+Die umfassende Architektur-, UML- und PostgreSQL-Dokumentation befindet sich im [Dokumentationsindex](docs/README.md). Sie wurde gegen die aktuellen Projekte, Migrationen und die verfügbare lokale PostgreSQL-Schema-Inspektion geprüft.
+
 ### Audit-Klassifikation
 
 | Bereich | Status | Nachweis |

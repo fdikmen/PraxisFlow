@@ -1,0 +1,21 @@
+@startuml
+participant Sender
+participant API
+participant IntegrationService
+participant WebhookProvider
+database DB
+Sender -> API: POST /api/webhooks/{id} + HMAC + EventId
+API -> IntegrationService: process webhook
+IntegrationService -> DB: load active Webhook integration
+IntegrationService -> WebhookProvider: verify signature
+alt invalid signature
+  IntegrationService --> API: unauthorized
+else duplicate event id
+  IntegrationService -> DB: find existing event
+  IntegrationService --> API: Duplicate
+else valid new event
+  IntegrationService -> DB: persist event + execution
+  IntegrationService -> DB: mark Processed + audit
+  IntegrationService --> API: Processed
+end
+@enduml

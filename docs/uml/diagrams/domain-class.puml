@@ -1,0 +1,17 @@
+@startuml
+class Patient
+class Appointment
+class Conversation
+class ConversationMessage
+class AIWorkflowExecution
+class AIWorkflowToolExecution
+class Integration
+class IntegrationExecution
+class IntegrationWebhookEvent
+Patient <-- Appointment
+Conversation <-- ConversationMessage
+Conversation <-- AIWorkflowExecution
+AIWorkflowExecution <-- AIWorkflowToolExecution
+Integration <-- IntegrationExecution
+Integration <-- IntegrationWebhookEvent
+@enduml

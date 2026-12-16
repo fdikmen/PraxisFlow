@@ -1,0 +1,13 @@
+@startuml
+participant VueA as "Booking Vue"
+participant API
+database DB
+participant Hub as "SignalR Hub"
+participant VueB as "Dashboard Vue"
+VueB -> Hub: connect with JWT
+VueA -> API: create appointment
+API -> DB: persist
+API -> Hub: Clients.All appointmentChanged
+Hub --> VueB: appointmentChanged
+VueB -> API: reload dashboard
+@enduml

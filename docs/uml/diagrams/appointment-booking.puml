@@ -1,0 +1,23 @@
+@startuml
+actor User
+participant Vue
+participant API
+participant "PracticeService" as App
+database PostgreSQL as DB
+participant SignalR
+User -> Vue: Submit appointment form
+Vue -> API: POST /api/appointments (JWT)
+API -> App: CreateAppointmentAsync
+App -> DB: Validate patient/conflict and insert
+alt conflict or invalid
+  DB --> App: conflict/error
+  App --> API: Domain/validation error
+  API --> Vue: 409/400
+else persisted
+  DB --> App: saved appointment
+  App --> API: appointment DTO
+  API -> SignalR: appointmentChanged (best effort)
+  API --> Vue: 200 DTO
+  SignalR --> Vue: reload dashboard
+end
+@enduml

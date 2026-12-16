@@ -1,0 +1,19 @@
+@startuml
+actor User
+participant API
+participant ConversationService
+database DB
+User -> API: create/list/load/continue
+API -> ConversationService: owner + conversation id
+ConversationService -> DB: filter Owner
+DB --> ConversationService: ordered messages
+ConversationService --> API: detail or 404
+API --> User: history
+User -> API: chat with RequestId
+ConversationService -> DB: unique ConversationId + RequestId
+alt existing request
+  DB --> ConversationService: existing workflow
+else new request
+  ConversationService -> DB: message sequence + Running workflow
+end
+@enduml

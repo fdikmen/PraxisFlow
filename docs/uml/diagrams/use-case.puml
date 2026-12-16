@@ -1,0 +1,11 @@
+@startuml
+left to right direction
+actor "Practice team" as Team
+actor "Webhook sender" as Sender
+rectangle PraxisFlow { usecase Login; usecase "Manage appointments" as A; usecase "Use AI receptionist" as AI; usecase "Manage integrations" as I; usecase "Receive webhook" as W }
+Team --> Login
+Team --> A
+Team --> AI
+Team --> I
+Sender --> W
+@enduml

@@ -1,0 +1,30 @@
+@startuml
+actor User
+participant Vue
+participant API
+participant ConversationService
+participant AIAssistantService
+participant Provider
+participant PracticeService
+database DB
+User -> Vue: German request
+Vue -> API: POST /api/ai/chat
+API -> ConversationService: begin owner-scoped request
+ConversationService -> DB: save user message/workflow
+API -> AIAssistantService: process
+AIAssistantService -> Provider: messages + tool schemas
+Provider --> AIAssistantService: tool call
+AIAssistantService -> AIAssistantService: validate schema/confirmation
+alt write without confirmation
+  AIAssistantService --> Vue: confirmation required
+else authorized execution
+  AIAssistantService -> PracticeService: application use case
+  PracticeService -> DB: validated operation
+  PracticeService --> AIAssistantService: structured result
+  AIAssistantService -> Provider: tool result
+  Provider --> AIAssistantService: final response
+  AIAssistantService -> ConversationService: persist assistant/workflow
+  ConversationService -> DB: save history
+  API --> Vue: reply + inspector
+end
+@enduml

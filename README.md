@@ -26,7 +26,7 @@ npm run test:e2e
 
 ASP.NET Core/C#, PostgreSQL mit EF Core/Npgsql, Vue 3, Vite, TypeScript, SignalR und Swagger. Das Backend targetet `net10.0` und wurde mit SDK 10.0.405 verifiziert. PostgreSQL ist die einzige Datenbank. `AI__Provider=Mock` ist Standard; ein OpenAI-kompatibler Provider kann ausschließlich im Backend konfiguriert werden.
 
-Mehr Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md), [`docs/INTERVIEW-GUIDE.md`](docs/INTERVIEW-GUIDE.md) und [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
+Mehr Details: [`docs/README.md`](docs/README.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AI-WORKFLOW.md`](docs/AI-WORKFLOW.md) und [`PROJECT_STATUS.md`](PROJECT_STATUS.md).
 
 Der Integration Hub unterstützt owner-scoped Mock- und generische Webhook-Integrationen. Für lokale Nutzung muss ein 32-Byte-Schlüssel als Base64 gesetzt werden: `export INTEGRATION_ENCRYPTION_KEY="$(openssl rand -base64 32)"`. Dieser Schlüssel wird nicht in Git gespeichert; bei Rotation müssen bestehende Secrets mit dem alten Schlüssel migriert oder erneut eingegeben werden. Externe Kalender-, E-Mail- und medizinische Systeme sind nicht verbunden.
 

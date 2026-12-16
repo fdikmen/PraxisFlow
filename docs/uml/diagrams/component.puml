@@ -1,0 +1,19 @@
+@startuml
+component Vue
+component API
+component Application
+component Domain
+component Infrastructure
+database PostgreSQL
+component "AI providers" as AI
+component "Integration providers" as Integrations
+Vue --> API
+API --> Application
+API --> Infrastructure
+Application --> Domain
+Infrastructure --> Application
+Infrastructure --> Domain
+Infrastructure --> PostgreSQL
+Infrastructure --> AI
+Infrastructure --> Integrations
+@enduml

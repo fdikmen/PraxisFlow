@@ -1,0 +1,16 @@
+erDiagram
+  Patients ||--o{ Appointments : has
+  Conversations ||--o{ ConversationMessages : contains
+  Conversations ||--o{ AIWorkflowExecutions : records
+  AIWorkflowExecutions ||--o{ AIWorkflowToolExecutions : contains
+  Integrations ||--o{ IntegrationExecutions : records
+  Integrations ||--o{ IntegrationWebhookEvents : deduplicates
+  Patients { uuid Id PK }
+  Appointments { uuid Id PK; uuid PatientId FK; timestamptz StartsAtUtc; timestamptz EndsAtUtc; int Status }
+  Conversations { uuid Id PK; varchar Owner; timestamptz UpdatedAtUtc }
+  ConversationMessages { uuid Id PK; uuid ConversationId FK; int Sequence; varchar Role }
+  AIWorkflowExecutions { uuid Id PK; uuid ConversationId FK; varchar RequestId; varchar Status }
+  AIWorkflowToolExecutions { uuid Id PK; uuid WorkflowExecutionId FK; varchar ToolName; jsonb ArgumentsJson }
+  Integrations { uuid Id PK; varchar Owner; varchar ProviderType; boolean Enabled }
+  IntegrationExecutions { uuid Id PK; uuid IntegrationId FK; varchar Operation; varchar Status }
+  IntegrationWebhookEvents { uuid Id PK; uuid IntegrationId FK; varchar EventId; varchar Status }

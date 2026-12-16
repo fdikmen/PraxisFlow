@@ -1,0 +1,12 @@
+@startuml
+node "Developer macOS" {
+  node "Browser" as Browser
+  node "Vite dev server :5173" as Vite
+  node "ASP.NET Core API :5080" as Api
+  database "Native PostgreSQL :5432" as Pg
+}
+Browser --> Vite : HTTP
+Vite --> Api : REST / SignalR
+Api --> Pg : Npgsql
+Api ..> "OpenAI-compatible endpoint" : optional HTTPS
+@enduml
